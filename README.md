@@ -342,6 +342,13 @@ converted from `source-resumes/` — update the source file for those.
 resume by its corpus name, or a draft by its filename as a preview. When a
 name matches both, the promoted copy wins; add words to reach a draft.
 
+The PDF is what you send, so it is named the way the resume will be indexed:
+a promoted resume by its corpus name, and a draft by the name `promote` would
+suggest (`Pat_Example_Acme.pdf` with `person_name` set), not its dated
+filename. You can render, apply with that PDF, and promote afterwards; promoting
+rewrites the same file from the approved copy. `--as <name>` picks a different
+file name for one render.
+
 PDFs go to their own folder, never next to the drafts or into the corpus. Both
 locations are set in `curator.json`:
 
@@ -469,7 +476,7 @@ What you run in a terminal. All accept `--data-dir`.
 | `resume-mcp review` | Lists generated drafts, whether each is in the corpus, and which changed since promotion. Read-only. |
 | `resume-mcp promote <draft> [--as NAME]` | Shows a draft and, on your confirmation, adds it to the corpus and renders its PDF. Interactive only. |
 | `resume-mcp redo <name> [--with <draft>]` | Shows a diff and, on your confirmation, replaces a promoted resume with a revised draft, keeping the old one in `corpus-history/`. Interactive only. |
-| `resume-mcp render <name>` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`. Changes nothing in the corpus. |
+| `resume-mcp render <name> [--as <pdf name>]` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`, named as it would be in the corpus. Changes nothing in the corpus. |
 | `resume-mcp normalize [--apply]` | Reports, or repairs, PDF-extraction damage in the corpus. |
 
 ## How it works

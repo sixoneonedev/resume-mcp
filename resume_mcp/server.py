@@ -1075,10 +1075,18 @@ def cmd_render(args) -> int:
     choices = [f"corpus: {c}" for c in corpus] + [f"draft:  {d}" for d in drafts]
     if not _report_matches("resume", args.name, choices):
         return 1
+
+    #the PDF is what gets sent, so a draft's preview takes the name promote
+    #would suggest rather than a dated filename; promoting later rewrites the
+    #same file from the approved copy
+    pdf_name = getattr(args, "as_name", None)
+    if pdf_name and ("/" in pdf_name or pdf_name.startswith(".")):
+        print(f"Refused: '{pdf_name}' is not a usable file name.", file=sys.stderr)
+        return 1
     if corpus:
-        ok = _render_and_report(CORPUS_DIR / index[corpus[0]], corpus[0])
+        ok = _render_and_report(CORPUS_DIR / index[corpus[0]], pdf_name or corpus[0])
     else:
-        ok = _render_and_report(drafts[0], drafts[0].stem)
+        ok = _render_and_report(drafts[0], pdf_name or suggest_corpus_name(drafts[0]))
     return 0 if ok else 1
 
 
@@ -1152,6 +1160,9 @@ def run_subcommand(name: str, argv: list[str]) -> int:
                                  "it was promoted from.")
     if name == "render":
         parser.add_argument("name", nargs="+", help="Corpus resume or draft to render.")
+        parser.add_argument("--as", dest="as_name",
+                            help="PDF file name, without .pdf. Defaults to the corpus name, "
+                                 "or for a draft the name promote would suggest.")
     if name in ("promote", "redo"):
         parser.add_argument("--no-pdf", action="store_true", help="Skip making the PDF.")
     if name == "normalize":

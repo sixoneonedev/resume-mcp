@@ -268,6 +268,20 @@ def test_render_writes_styled_pdf_to_pdf_dir_only(corpus):
     assert min(lefts) > 30
 
 
+def test_render_names_a_draft_pdf_as_promote_would(corpus, monkeypatch):
+    data, jobs = corpus
+    set_person_name(data, "Pat Example")
+    write_draft(jobs, "2026-11-02-acme-grc")
+    rendered = []
+    monkeypatch.setattr(s, "_render_and_report",
+                        lambda path, name: rendered.append((path.stem, name)) or True)
+    assert run(s.cmd_render, data, name="acme grc") == 0
+    assert run(s.cmd_render, data, name="acme grc", as_name="Pat_Resume_Acme") == 0
+    assert run(s.cmd_render, data, name="acme grc", as_name="../escape") == 1
+    assert rendered == [("2026-11-02-acme-grc", "Pat_Example_Acme"),
+                        ("2026-11-02-acme-grc", "Pat_Resume_Acme")]
+
+
 def test_render_reports_missing_styles(corpus, capsys):
     data, jobs = corpus
     cfg = json.loads((data / "curator.json").read_text())
