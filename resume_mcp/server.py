@@ -20,6 +20,7 @@ except ImportError:  #Windows: the thread lock still applies
     fcntl = None
 
 from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 import pypdfium2
 from markitdown import MarkItDown
 from watchdog.events import FileSystemEventHandler
@@ -417,7 +418,16 @@ def start_file_watcher():
     return observer
 
 
-@mcp.tool()
+#MCP tool annotations (issue #1). Every tool works only on local files, so none
+#is open-world. The read tools change nothing; draft_resume writes, but only a
+#new file beside earlier drafts, so it is neither destructive nor idempotent.
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
+                            idempotent_hint=True, open_world_hint=False)
+WRITES_NEW_DRAFT = ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                   idempotent_hint=False, open_world_hint=False)
+
+
+@mcp.tool(annotations=READ_ONLY)
 def list_available_resumes() -> str:
     """Lists variations of resumes in the corpus"""
     data = load_index()
@@ -426,7 +436,7 @@ def list_available_resumes() -> str:
     return "Available Resumes:\n" + "\n".join([f" - {name}" for name in data.keys()])
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def retrieve_resume(resume_name: str) -> str:
     """Retrieves full Markdown text of a specific resume variant to analyze content or alignment"""
     data = load_index()
@@ -444,7 +454,7 @@ def retrieve_resume(resume_name: str) -> str:
         return f.read()
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_facts() -> str:
     """Returns the person's confirmed facts: settled answers where resume variants disagree.
 
@@ -472,7 +482,7 @@ def build_query_pattern(query: str) -> re.Pattern:
     return re.compile(r"(?<!\w)" + re.escape(query) + r"(?!\w)", re.IGNORECASE)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def find_resume(query_string: str) -> str:
     """Search resume names and content for a whole-word, case-insensitive phrase.
 
@@ -536,7 +546,7 @@ def slugify(text: str) -> str:
     return slug.strip("-")[:60] or "untitled"
 
 
-@mcp.tool()
+@mcp.tool(annotations=WRITES_NEW_DRAFT)
 def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> str:
     """Saves a tailored resume draft for one job posting.
 
