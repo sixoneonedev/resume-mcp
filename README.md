@@ -19,7 +19,7 @@ resume and no good way to search across them.
 - [Set up your own corpus](#set-up-your-own-corpus)
 - [Connect it to your AI tools](#connect-it-to-your-ai-tools)
 - [Configuration reference](#configuration-reference)
-- [Keeping a base resume current](#keeping-a-base-resume-current) — the curator agent
+- [Keeping a base resume current](#keeping-a-base-resume-current) — the curator agent (optional)
 - [The human in the loop](#the-human-in-the-loop) — how generated output enters the corpus
 - [Drafting a resume for one job posting](#drafting-a-resume-for-one-job-posting)
 - [Reference](#reference) — tools and commands
@@ -221,6 +221,10 @@ Two things make this worth maintaining:
 
 ## Keeping a base resume current
 
+**Optional.** Nothing else depends on the curator: the MCP tools,
+`draft_resume`, `promote`, and `render` all work without it, and without
+`curator.json`. Skip this section if you only want a searchable corpus.
+
 The repo ships a [`resume-curator`](.claude/agents/resume-curator.md) agent for
 Claude Code. It builds a general-purpose **base resume** for your
 `target_title` — "Engineering Leader", "Staff Data Scientist" — by curating the
@@ -246,8 +250,11 @@ Then run it on demand:
 Use the resume-curator agent to refresh my base resume.
 ```
 
-Add "now" or "rebuild" to override the cadence and force a fresh build. To run
-it on a schedule, see [`examples/scheduling`](examples/scheduling).
+Add "now" or "rebuild" to override the cadence and force a fresh build.
+
+Running it on a schedule is a further optional step: on-demand runs are enough
+if you'd rather trigger it yourself. To schedule it with launchd or cron, see
+[`examples/scheduling`](examples/scheduling).
 
 ## The human in the loop
 
