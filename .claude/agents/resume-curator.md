@@ -36,6 +36,7 @@ If the file is missing, create it with those defaults, ask the person for their
 | `output_dir` | Where generated base resumes go. Absolute, or relative to the corpus. Must not be `markdown-resumes/`. |
 | `output_name` | Filename stem for the generated base resume. |
 | `brag_file` | Running log of recent work, relative to the corpus. Optional. |
+| `facts_file` | Settled answers to conflicts between variants, relative to the corpus. Optional. |
 
 ## The output directory is not an input
 
@@ -106,6 +107,14 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
    `[built]`, `[advised]`, `[spoke]`, `[shipped]`). Entries are deliberately
    unpolished; phrasing them is your job. An entry without a number stays
    without a number.
+3a. **Read the facts file** if `facts_file` is set and present. Each entry is a
+   decision the person has already made about something the variants disagree
+   on. It outranks the corpus: use its value even where variants say otherwise,
+   and do not list it under "Conflicts to settle". A claim it confirms may be
+   used even if only one variant carries it, and a claim it rules out stays out
+   even if every variant carries it. It settles facts, it does not add them —
+   an entry that names an achievement found nowhere in the corpus or brag file
+   still does not go in.
 4. **Inventory the raw material.** Build a working list of every distinct
    accomplishment across all variants, with: which variants it appears in, its
    strongest phrasing, and whether it carries a metric. Tailored variants are
@@ -136,7 +145,7 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
   an employer, or a technology that is not already in the source material.
 - **Keep metrics exactly as written.** If two variants quote the same
   achievement with different numbers, use neither — raise it in the report as a
-  conflict for the person to settle.
+  conflict for the person to settle, unless the facts file already settles it.
 - **Prefer the strongest existing phrasing** over your own rewrite. You are
   curating, not drafting.
 - **General, not generic.** Written for a title, so it should read as pointed at
