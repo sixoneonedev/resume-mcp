@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1280, 640
@@ -71,7 +73,7 @@ for name in ["Resume_Platform", "Resume_EngManager"]:
     ry += 90
 d.text((PX + 34, ry + 6), "2 of 26 variants", font=f(MONO, 14), fill=FAINT)
 
-out = "/Users/msmekka/Documents/Next2026/resume-mcp-server/docs/assets/social-preview.png"
+out = str(Path(__file__).resolve().parent / "social-preview.png")
 
 img.save(out)
 print("wrote", img.size)
