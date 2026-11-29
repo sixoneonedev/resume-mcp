@@ -812,6 +812,37 @@ def corpus_name_problem(corpus_name: str) -> str | None:
     return None
 
 
+#a draft_resume header names the posting, which is what tells one tailored
+#resume from another; the person's name comes from curator.json
+TAILORED_RE = re.compile(r"<!-- Generated: [^|]*\| Tailored for: (.+?) -->")
+
+
+def _name_part(text: str) -> str:
+    """'Acme Corp, Inc.' -> 'Acme_Corp_Inc': words joined for a file name."""
+    return "_".join(re.findall(r"[A-Za-z0-9]+", text))
+
+
+def suggest_corpus_name(draft: Path) -> str:
+    """Default corpus name for a draft: <Name>_<Company>, else the draft's stem.
+
+    Needs person_name in curator.json and a draft_resume header naming the
+    company. If that name is taken, adds the role; if that is taken too, or
+    either piece is missing, falls back to the stem.
+    """
+    person = _name_part(str(load_curator_config().get("person_name") or ""))
+    match = TAILORED_RE.search(draft.read_text(encoding="utf-8"))
+    if not person or not match:
+        return draft.stem
+    role, _, company = match.group(1).rpartition(" at ")
+    if not role or not _name_part(company):
+        return draft.stem
+    base = f"{person}_{_name_part(company)}"
+    for candidate in (base, f"{base}_{_name_part(role)}"):
+        if corpus_name_problem(candidate) is None:
+            return candidate
+    return draft.stem
+
+
 def promote_generated(source: Path, corpus_name: str) -> str:
     """Copies a generated resume into the corpus and indexes it.
 
@@ -932,8 +963,9 @@ def cmd_promote(args) -> int:
     print(f"\nSource: {candidate}")
 
     corpus_name = args.as_name
+    suggested = suggest_corpus_name(candidate)
     while not corpus_name:
-        entered = input(f"\nCorpus name [{candidate.stem}]: ").strip() or candidate.stem
+        entered = input(f"\nCorpus name [{suggested}]: ").strip() or suggested
         problem = corpus_name_problem(entered)
         if problem:
             print(problem)

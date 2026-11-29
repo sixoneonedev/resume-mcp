@@ -149,7 +149,8 @@ one-shot contexts like CI or a cron job.
 
 ### `curator.json` — the base resume agent
 
-Optional. Lives in your data directory. Only the curator agent reads it.
+Optional. Lives in your data directory. The curator agent reads it, and so do
+`draft_resume`, `promote`, and `render` for the locations and names below.
 
 ```json
 {
@@ -168,6 +169,7 @@ Optional. Lives in your data directory. Only the curator agent reads it.
 | `output_dir` | Where generated resumes go. Absolute, or relative to the data directory. Must not be `markdown-resumes/`. |
 | `output_name` | Filename stem for the generated resume. |
 | `brag_file` | A running log of recent work, relative to the data directory. Optional but see below. |
+| `person_name` | Your name, as in `"Pat Example"`. Lets `promote` suggest `<Name>_<Company>` corpus names. Optional. |
 | `facts_file` | Settled answers to conflicts between resumes, relative to the data directory. Optional; see below. |
 
 **Settle conflicts in a facts file.** When variants quote the same achievement
@@ -311,7 +313,10 @@ It also refuses two unsafe names:
 
 You can name a draft by a few words from its filename — `resume-mcp promote
 acme staff v2` — and if you leave out `--as`, `promote` asks for the corpus
-name. The promoted copy starts with a comment recording which draft it came
+name. With `person_name` set in `curator.json`, it suggests
+`<Name>_<Company>` from the draft's header (`Pat_Example_Acme`), adding the
+role if that name is taken; otherwise it suggests the draft's filename. Press
+Enter to accept the suggestion. The promoted copy starts with a comment recording which draft it came
 from; pandoc drops it, so it never appears in a PDF.
 
 ### Replacing a promoted resume: `redo`

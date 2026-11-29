@@ -136,6 +136,41 @@ def test_cmd_promote_asks_for_a_name_and_retries_on_conflict(corpus, monkeypatch
     assert "Pat_GRC" in s.load_index()
 
 
+def set_person_name(data: Path, name: str):
+    curator = json.loads((data / "curator.json").read_text())
+    curator["person_name"] = name
+    (data / "curator.json").write_text(json.dumps(curator))
+
+
+def test_promote_suggests_name_and_company(corpus, monkeypatch):
+    data, jobs = corpus
+    set_person_name(data, "Pat Example")
+    draft = write_draft(jobs, "2026-11-02-acme-grc")
+    assert s.suggest_corpus_name(draft) == "Pat_Example_Acme"
+    answers(monkeypatch, "", "y")  #accept the suggestion
+    assert run(s.cmd_promote, data, name="acme grc", as_name=None) == 0
+    assert "Pat_Example_Acme" in s.load_index()
+
+
+def test_suggestion_adds_the_role_when_the_name_is_taken(corpus):
+    data, jobs = corpus
+    set_person_name(data, "Pat Example")
+    s.save_index({"Pat_Example_Acme": "Pat_Example_Acme.md"})
+    draft = write_draft(jobs, "2026-11-02-acme-grc")
+    assert s.suggest_corpus_name(draft) == "Pat_Example_Acme_EM_GRC"
+    s.save_index({"Pat_Example_Acme": "x.md", "Pat_Example_Acme_EM_GRC": "y.md"})
+    assert s.suggest_corpus_name(draft) == draft.stem
+
+
+def test_suggestion_falls_back_to_the_stem(corpus):
+    data, jobs = corpus
+    draft = write_draft(jobs, "2026-11-02-acme-grc")
+    assert s.suggest_corpus_name(draft) == draft.stem  #no person_name set
+    set_person_name(data, "Pat Example")
+    untailored = write_draft(jobs, "base-resume", text="**Pat Example**\n")
+    assert s.suggest_corpus_name(untailored) == "base-resume"  #no posting header
+
+
 def test_commands_refuse_without_a_terminal(corpus, monkeypatch):
     data, jobs = corpus
     draft = write_draft(jobs, "d1")
