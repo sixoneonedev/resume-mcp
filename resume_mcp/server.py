@@ -444,6 +444,22 @@ def retrieve_resume(resume_name: str) -> str:
         return f.read()
 
 
+@mcp.tool()
+def get_facts() -> str:
+    """Returns the person's confirmed facts: settled answers where resume variants disagree.
+
+    Read this before drafting. Each fact outranks the corpus, and some say when a
+    claim should or should not be used.
+    """
+    raw = load_curator_config().get("facts_file")
+    if not raw:
+        return "No facts file is configured (facts_file in curator.json). Use the corpus as is."
+    path = _resolve_configured(raw)
+    if not path.is_file():
+        return f"The facts file {path.name} does not exist. Use the corpus as is."
+    return path.read_text(encoding="utf-8")
+
+
 def build_query_pattern(query: str) -> re.Pattern:
     """Compiles a whole-word, case-insensitive matcher for a search phrase.
 

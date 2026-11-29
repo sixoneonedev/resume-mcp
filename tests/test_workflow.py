@@ -287,3 +287,14 @@ def test_render_prefers_the_promoted_copy(corpus, capsys):
     finally:
         s._render_and_report = s_render
     assert monkey_render == ["Pat_Acme_GRC", "2026-11-02-acme-grc-v2"]
+
+
+def test_get_facts_serves_the_configured_file(corpus):
+    data, _ = corpus
+    assert "No facts file is configured" in s.get_facts()
+    curator = json.loads((data / "curator.json").read_text())
+    curator["facts_file"] = "facts.md"
+    (data / "curator.json").write_text(json.dumps(curator))
+    assert "does not exist" in s.get_facts()
+    (data / "facts.md").write_text("- **Patents:** 1 filed, 2 pending.\n", encoding="utf-8")
+    assert s.get_facts() == "- **Patents:** 1 filed, 2 pending.\n"
