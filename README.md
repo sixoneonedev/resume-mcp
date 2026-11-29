@@ -43,7 +43,7 @@ This makes that history a first-class corpus:
 Requires Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/msmekka/resume-mcp.git
+git clone https://github.com/sixoneonedev/resume-mcp.git
 cd resume-mcp
 python3 -m venv .venv
 source .venv/bin/activate
