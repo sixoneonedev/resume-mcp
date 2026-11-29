@@ -4,6 +4,10 @@ The [`resume-curator`](../../.claude/agents/resume-curator.md) agent refreshes a
 general-purpose base resume for a target title, on a cadence you set in
 `curator.json` (default 90 days).
 
+**Optional.** Everything here is for people who want the curator to run
+unattended. If you run it on demand from a Claude Code session, you need none
+of it.
+
 ## Why the trigger and the cadence are separate
 
 The scheduler's job is only to *offer* the agent a chance to run. The agent
