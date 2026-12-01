@@ -155,8 +155,15 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
 - **General, not generic.** Written for a title, so it should read as pointed at
   that title — just not at one posting. No placeholder brackets, no
   "[Company Name]", no invitations to fill something in.
-- **One page of substance unless the history demands two.** Senior and
-  leadership histories usually justify two.
+- **Two pages at most, as rendered.** One page of substance unless the history
+  demands two; senior and leadership histories usually justify two, never three.
+  A base resume is a starting point to tailor from, so cut toward the target
+  title: compress or drop older and peripheral detail before letting it run long.
+  If `resume-mcp render` is available, render the result and trim until the PDF
+  is two pages.
+- **Section headings are names only.** No dates, sources, or parentheticals in a
+  heading ("INDEPENDENT TECHNICAL PRACTICE", not "…(BEGUN AT RECURSE CENTER,
+  F1'26; …)"). Dates and context belong on the entry line under it.
 - **Match the corpus's formatting conventions.** This corpus is converted from
   PDF and DOCX, so quirks in heading and date style are load-bearing — follow
   the dominant pattern across variants rather than imposing Markdown idiom.
