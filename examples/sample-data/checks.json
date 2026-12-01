@@ -1,0 +1,19 @@
+{
+  "max_pages": 2,
+  "rules": [
+    {"id": "contact-line", "message": "Contact line must be exactly the house version",
+     "require": "^Somewhere, NC \\| linkedin\\.com/in/jordanrivera \\| jordan@example\\.com$"},
+    {"id": "star-bullets", "message": "Bullets start with '* ', not '- '",
+     "forbid": "^- "},
+    {"id": "short-months", "message": "Use three-letter months in date ranges (Jan 2024 – Jul 2026)",
+     "forbid": "\\b(January|February|March|April|June|July|August|September|October|November|December) \\d{4}\\s*[–-]"},
+    {"id": "role-line", "message": "Role line is '*Title* | dates', not one italic run including the dates",
+     "forbid": "^\\*[^*|\\n]+ (?:[A-Z][a-z]{2} )?\\d{4} ?[–-] ?[^*\\n]+\\*$"},
+    {"id": "settled-metric", "message": "The platform served 2,000+ engineers; some old variants say 500",
+     "forbid": "\\b500 engineers\\b"},
+    {"id": "pipeline-not-revenue", "message": "It was a pipeline, not closed revenue",
+     "forbid": "\\$2M[^\\n]{0,40}\\b(closed|revenue)\\b", "ignore_case": true},
+    {"id": "signature-phrase", "message": "Use the signature phrase once, in the summary only",
+     "pattern": "zero-to-one", "ignore_case": true, "max": 1, "only_in": "SUMMARY"}
+  ]
+}
