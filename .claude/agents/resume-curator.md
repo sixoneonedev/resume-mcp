@@ -79,7 +79,11 @@ writing the file and telling the person the command.
 Run this check **first**, before reading the corpus.
 
 1. Find `<output_dir>/<output_name>.md`.
-2. If it does not exist, proceed — this is the first build.
+2. If it does not exist, proceed — this is the first build. **Unreadable is not
+   missing.** If you cannot list `output_dir` or a read is refused (a sandbox or
+   permission error rather than "file not found"), stop and report that
+   `output_dir` is unreachable. A mistaken first build skips the gate and
+   overwrites the current base resume without archiving it.
 3. If it exists, compute its age from the `Generated:` line in its header
    (fall back to file mtime).
 4. If age < `cadence_days` **and** the person did not ask you to refresh now,
@@ -174,7 +178,10 @@ Print this to the person. Keep it short; the artifact is the resume.
 <Bullets added, dropped, or re-phrased. "First build" if there was no prior version.>
 
 ## Conflicts to settle
-<Same achievement, different numbers across variants. Name the variants and both numbers.>
+<Same achievement, different numbers across variants, that the facts file does not
+already settle. Name the variants and both numbers. A variant that contradicts the
+facts file is not a conflict: the facts file wins and nothing needs settling. Give
+those at most a one-line count, e.g. "4 variants still say X; facts.md settles it".>
 
 ## Gaps worth filling
 <What a <target_title> resume would normally show that this corpus has no
