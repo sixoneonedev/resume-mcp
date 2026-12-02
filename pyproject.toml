@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-#ruff is pinned so a new release can't add rules that fail CI unannounced
+# ruff is pinned so a new release can't add rules that fail CI unannounced
 dev = ["pytest>=8.0.0", "ruff==0.17.6"]
 
 [project.scripts]
@@ -43,7 +43,7 @@ include = ["resume_mcp*"]
 target-version = "py310"
 
 [tool.ruff.lint]
-#ruff's defaults plus import sorting, bugbear, pyupgrade and simplify
+# ruff's defaults plus import sorting, bugbear, pyupgrade and simplify
 extend-select = ["I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
