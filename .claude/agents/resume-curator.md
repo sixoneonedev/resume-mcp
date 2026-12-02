@@ -79,7 +79,11 @@ writing the file and telling the person the command.
 Run this check **first**, before reading the corpus.
 
 1. Find `<output_dir>/<output_name>.md`.
-2. If it does not exist, proceed — this is the first build.
+2. If it does not exist, proceed — this is the first build. **Unreadable is not
+   missing.** If you cannot list `output_dir` or a read is refused (a sandbox or
+   permission error rather than "file not found"), stop and report that
+   `output_dir` is unreachable. A mistaken first build skips the gate and
+   overwrites the current base resume without archiving it.
 3. If it exists, compute its age from the `Generated:` line in its header
    (fall back to file mtime).
 4. If age < `cadence_days` **and** the person did not ask you to refresh now,
@@ -151,8 +155,15 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
 - **General, not generic.** Written for a title, so it should read as pointed at
   that title — just not at one posting. No placeholder brackets, no
   "[Company Name]", no invitations to fill something in.
-- **One page of substance unless the history demands two.** Senior and
-  leadership histories usually justify two.
+- **Two pages at most, as rendered.** One page of substance unless the history
+  demands two; senior and leadership histories usually justify two, never three.
+  A base resume is a starting point to tailor from, so cut toward the target
+  title: compress or drop older and peripheral detail before letting it run long.
+  If `resume-mcp render` is available, render the result and trim until the PDF
+  is two pages.
+- **Section headings are names only.** No dates, sources, or parentheticals in a
+  heading ("INDEPENDENT TECHNICAL PRACTICE", not "…(BEGUN AT RECURSE CENTER,
+  F1'26; …)"). Dates and context belong on the entry line under it.
 - **Match the corpus's formatting conventions.** This corpus is converted from
   PDF and DOCX, so quirks in heading and date style are load-bearing — follow
   the dominant pattern across variants rather than imposing Markdown idiom.
@@ -174,7 +185,10 @@ Print this to the person. Keep it short; the artifact is the resume.
 <Bullets added, dropped, or re-phrased. "First build" if there was no prior version.>
 
 ## Conflicts to settle
-<Same achievement, different numbers across variants. Name the variants and both numbers.>
+<Same achievement, different numbers across variants, that the facts file does not
+already settle. Name the variants and both numbers. A variant that contradicts the
+facts file is not a conflict: the facts file wins and nothing needs settling. Give
+those at most a one-line count, e.g. "4 variants still say X; facts.md settles it".>
 
 ## Gaps worth filling
 <What a <target_title> resume would normally show that this corpus has no

@@ -9,6 +9,21 @@ set -euo pipefail
 
 CORPUS="${RESUME_MCP_DATA_DIR:-$HOME/resume-corpus}"
 LOG="$CORPUS/logs/curator.log"
+
+# A headless run can only reach its working directory and what --add-dir grants.
+# output_dir often lives outside the corpus, and an unreadable base resume looks
+# like a missing one, so grant it explicitly. Resolved the same way the server
+# resolves it: curator.json's output_dir, ~ expanded, relative to the corpus.
+OUTPUT_DIR="$(python3 - "$CORPUS" <<'PY'
+import json, os, sys
+corpus = sys.argv[1]
+path = os.path.join(corpus, "curator.json")
+config = json.load(open(path)) if os.path.exists(path) else {}
+out = os.path.expanduser(str(config.get("output_dir", "base-resumes")))
+print(out if os.path.isabs(out) else os.path.join(corpus, out))
+PY
+)"
+mkdir -p "$OUTPUT_DIR"
 mkdir -p "$(dirname "$LOG")"
 
 {
@@ -20,6 +35,7 @@ mkdir -p "$(dirname "$LOG")"
       mcp__resume__list_available_resumes \
       mcp__resume__retrieve_resume \
       mcp__resume__find_resume \
+    --add-dir "$OUTPUT_DIR" \
     --permission-mode acceptEdits
   echo
 } >> "$LOG" 2>&1
