@@ -15,7 +15,7 @@ draft per posting).
 
 | Path | What |
 |---|---|
-| `resume_mcp/server.py` | Everything: conversion, watcher, MCP tools, CLI. Sections are marked `#--------NAME-------------`. |
+| `resume_mcp/server.py` | Everything: conversion, watcher, MCP tools, CLI. Sections are marked `# --------NAME-------------`. |
 | `tests/` | pytest. `test_tools.py` calls tools over the protocol (in-memory `fastmcp.Client`); `test_check.py` the checker; `test_workflow.py` promote/redo/render; `test_local_style.py` skips unless a local `styles/` exists. |
 | `.claude/agents/` | The curator and drafter agents. Users symlink these into `~/.claude/agents/`, so edits here are live for them. |
 | `examples/scheduling/` | launchd/cron runners for both agents. Keep them generic: no personal paths. |
@@ -27,8 +27,13 @@ draft per posting).
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q          # the whole suite runs in seconds
+.venv/bin/ruff check . && .venv/bin/ruff format .   # lint and format
 .venv/bin/resume-mcp --data-dir examples/sample-data   # run the server
 ```
+
+CI (`.github/workflows/ci.yml`) runs ruff and the tests on Python 3.10 and
+3.14 for every PR; both must pass. `ruff` is pinned in the `dev` extra, so
+upgrading it is a deliberate change.
 
 Rendering (`render`, `check`'s page limit, `test_local_style.py`) needs pandoc
 and weasyprint; tests that need them skip when they're missing.
@@ -60,9 +65,9 @@ and weasyprint; tests that need them skip when they're missing.
 
 ## Style
 
-- Match the surrounding code: short docstrings that say what and why,
-  comments as `#lowercase note` with no space after `#`, and a comment only
-  where the reason isn't obvious.
+- Layout is `ruff format`'s; don't hand-format. Match the surrounding code:
+  short docstrings that say what and why, comments as `# lowercase note`, and
+  a comment only where the reason isn't obvious.
 - Tests describe behavior in their names
   (`test_queue_posting_does_not_queue_the_same_posting_twice`) and use the
   `corpus` fixture with `tmp_path`, never a real data dir.
@@ -74,7 +79,7 @@ and weasyprint; tests that need them skip when they're missing.
 - Branch from `main` and open a PR; don't commit to `main`. Commit subjects
   are imperative and describe the behavior change ("Queue postings for the
   resume-drafter and run it when one arrives"), with a body that says why.
-- Run the full suite before committing.
+- Run ruff and the full suite before committing; CI runs both.
 - A checkout may be the live install: Claude Desktop, launchd jobs, and agent
   symlinks can all point into it. Switching branches changes what they run,
   and the MCP server picks up code changes only after the client restarts.
