@@ -11,8 +11,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import date, datetime
 import threading
+from datetime import date, datetime
 from pathlib import Path
 
 try:
@@ -20,10 +20,10 @@ try:
 except ImportError:  #Windows: the thread lock still applies
     fcntl = None
 
-from fastmcp import FastMCP
-from mcp.types import ToolAnnotations
 import pypdfium2
+from fastmcp import FastMCP
 from markitdown import MarkItDown
+from mcp.types import ToolAnnotations
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
@@ -84,7 +84,7 @@ def load_index(strict: bool = False) -> dict:
     if CONFIG_FILE is None or not CONFIG_FILE.exists():
         return {}
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+        with open(CONFIG_FILE, encoding="utf-8") as f:
             return json.load(f)
     except json.JSONDecodeError as e:
         if strict:
@@ -434,7 +434,7 @@ def list_available_resumes() -> str:
     data = load_index()
     if not data:
         return "No resumes found. Please drop your files into the source-resumes directory"
-    return "Available Resumes:\n" + "\n".join([f" - {name}" for name in data.keys()])
+    return "Available Resumes:\n" + "\n".join([f" - {name}" for name in data])
 
 
 @mcp.tool(annotations=READ_ONLY)
@@ -451,7 +451,7 @@ def retrieve_resume(resume_name: str) -> str:
     if not target_md.exists():
         return "Target text copy could not be localized on the server"
 
-    with open(target_md, "r", encoding="utf-8") as f:
+    with open(target_md, encoding="utf-8") as f:
         return f.read()
 
 
@@ -509,7 +509,7 @@ def find_resume(query_string: str) -> str:
         if not target_md.is_file():
             continue
 
-        with open(target_md, "r", encoding="utf-8") as f:
+        with open(target_md, encoding="utf-8") as f:
             lines = f.readlines()
 
         matching_lines = [line.strip() for line in lines if pattern.search(line)]
@@ -663,7 +663,7 @@ def load_curator_config() -> dict:
     if not path.exists():
         return defaults
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             defaults.update(json.load(f))
     except json.JSONDecodeError:
         logger.warning("%s is not valid JSON; using defaults", path)
@@ -735,7 +735,7 @@ def promoted_sources() -> dict[Path, str]:
         path = CORPUS_DIR / filename
         if not path.is_file():
             continue
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             meta, _ = split_provenance(f.readline())
         if meta:
             found[meta["source"]] = name
@@ -822,7 +822,7 @@ def render_pdf(markdown_path: Path, pdf_name: str, out_dir: Path | None = None) 
                "--pdf-engine=weasyprint", f"--css={css}"]
     if lua.is_file():
         command.append(f"--lua-filter={lua}")
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RenderError(result.stderr.strip()[-800:] or "pandoc failed")
     return out
@@ -871,7 +871,7 @@ def load_check_rules(config: dict | None = None) -> dict:
 def _blank_comments(text: str) -> str:
     """HTML comments hold provenance and notes, not resume text. Blanked rather
     than removed so line numbers still point at the right place."""
-    return re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    return re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.DOTALL)
 
 
 def _sections(lines: list[str]) -> list[str]:
@@ -901,7 +901,7 @@ def check_text(text: str, rules: dict) -> list[tuple[int, str]]:
     problems = []
     for rule in rules.get("rules", []):
         label = f"[{rule.get('id', 'rule')}] {rule.get('message', '')}".rstrip()
-        flags = re.M | (re.I if rule.get("ignore_case") else 0)
+        flags = re.MULTILINE | (re.IGNORECASE if rule.get("ignore_case") else 0)
         try:
             if "forbid" in rule:
                 problems += [(line_of(max(m.end() - 1, m.start())), label)
@@ -1319,7 +1319,7 @@ def cmd_normalize(args) -> int:
         fixed = normalize_extraction(text)
         sample = next(
             (f"{b.strip()}  ->  {a.strip()}"
-             for b, a in zip(text.splitlines(), fixed.splitlines())
+             for b, a in zip(text.splitlines(), fixed.splitlines(), strict=False)
              if b != a), "")
         print(f"  {name}  ({count})")
         if sample:
@@ -1331,7 +1331,7 @@ def cmd_normalize(args) -> int:
         print("source is newer, so repaired text will not be clobbered.")
         return 0
 
-    for name, path, text, _ in damaged:
+    for _, path, text, _ in damaged:
         path.write_text(normalize_extraction(text), encoding="utf-8")
     print(f"\nRepaired {len(damaged)} file(s).")
     return 0

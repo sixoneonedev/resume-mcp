@@ -72,7 +72,6 @@ def run(cmd, data, **kw):
 
 #--------INDEX SAFETY-------------
 def test_reconcile_restores_entries_missing_from_index(corpus):
-    data, _ = corpus
     for stem in ("A", "B", "C"):
         (s.SOURCE_DIR / f"{stem}.pdf").write_bytes(b"%PDF")
         (s.CORPUS_DIR / f"{stem}.md").write_text(stem)  #newer than the source

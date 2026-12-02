@@ -1,7 +1,6 @@
 """The MCP tools, called the way a client calls them: through the protocol."""
 import asyncio
 import json
-from pathlib import Path
 
 import pytest
 from fastmcp import Client
