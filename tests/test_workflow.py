@@ -294,8 +294,10 @@ def test_render_names_a_draft_pdf_as_promote_would(corpus, monkeypatch):
     ]
 
 
-def test_render_reports_missing_styles(corpus, capsys):
+def test_render_reports_missing_styles(corpus, capsys, monkeypatch):
     data, jobs = corpus
+    # the stylesheet is checked before pandoc runs, so a fake pandoc suffices
+    monkeypatch.setattr(s.shutil, "which", lambda name: f"/usr/bin/{name}")
     cfg = json.loads((data / "curator.json").read_text())
     cfg["style_dir"] = str(data / "nope")
     (data / "curator.json").write_text(json.dumps(cfg))
