@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import date, datetime
 import threading
 from pathlib import Path
@@ -546,6 +547,22 @@ def slugify(text: str) -> str:
     return slug.strip("-")[:60] or "untitled"
 
 
+@mcp.tool(annotations=READ_ONLY)
+def check_draft(markdown: str) -> str:
+    """Checks a resume draft against the person's rules and the page limit before it is saved.
+
+    Run this on the finished Markdown and fix every problem it lists, then call
+    draft_resume. Rules come from the person's check_file: settled facts,
+    banned phrasings, and the house format.
+    """
+    if not markdown.strip():
+        return "Error: markdown is empty."
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "draft.md"
+        path.write_text(markdown, encoding="utf-8")
+        return format_check(*check_resume(path))
+
+
 @mcp.tool(annotations=WRITES_NEW_DRAFT)
 def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> str:
     """Saves a tailored resume draft for one job posting.
@@ -596,7 +613,8 @@ def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> s
     return (f"Draft saved to {target}\n"
             f"It is NOT in the corpus. A person can preview it as a PDF, then promote it:\n"
             f"  resume-mcp render {target.stem} --data-dir {DATA_DIR}\n"
-            f"  resume-mcp promote {target.stem} --data-dir {DATA_DIR}")
+            f"  resume-mcp promote {target.stem} --data-dir {DATA_DIR}\n"
+            + format_check(*check_resume(target)))
 
 
 #--------CURATOR CONFIG-------------
@@ -740,8 +758,8 @@ class RenderError(Exception):
     pass
 
 
-def render_pdf(markdown_path: Path, pdf_name: str) -> Path:
-    """Renders Markdown to a styled PDF in the PDF folder with pandoc + weasyprint."""
+def render_pdf(markdown_path: Path, pdf_name: str, out_dir: Path | None = None) -> Path:
+    """Renders Markdown to a styled PDF with pandoc + weasyprint, in pdf_dir unless out_dir is given."""
     pandoc = shutil.which("pandoc")
     if not pandoc:
         raise RenderError("pandoc is not installed (brew install pandoc)")
@@ -757,7 +775,7 @@ def render_pdf(markdown_path: Path, pdf_name: str) -> Path:
         raise RenderError(f"resume.css not found in {style_dir}. Set style_dir in "
                           f"{CURATOR_FILE_NAME}; see 'Styling PDFs' in the README.")
 
-    pdf_dir = resolve_pdf_dir()
+    pdf_dir = out_dir or resolve_pdf_dir()
     pdf_dir.mkdir(parents=True, exist_ok=True)
     out = pdf_dir / f"{pdf_name}.pdf"
     #plain-style drafts put "- " bullets directly under a role line
@@ -782,6 +800,129 @@ def _render_and_report(markdown_path: Path, pdf_name: str) -> bool:
         return False
     print(f"PDF: {out}")
     return True
+
+
+#--------CHECKS-------------
+#A draft can break a rule the person already settled (a fact, a phrase, the
+#house format) and nothing notices until the PDF has gone out. The rules live
+#in the data directory, named by check_file in curator.json, so this engine
+#stays generic and nobody's personal rules ship in the repo.
+DEFAULT_MAX_PAGES = 2
+SECTION_RE = re.compile(r"^(?:\*\*([^*\n]+)\*\*|#{1,2} +(.+?))\s*$")
+
+
+class CheckConfigError(Exception):
+    pass
+
+
+def load_check_rules(config: dict | None = None) -> dict:
+    """The rules file curator.json's check_file names, or {} when none is set."""
+    config = config if config is not None else load_curator_config()
+    raw = config.get("check_file")
+    if not raw:
+        return {}
+    path = _resolve_configured(raw)
+    if not path.is_file():
+        raise CheckConfigError(f"{path} (check_file in {CURATOR_FILE_NAME}) does not exist")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise CheckConfigError(f"{path.name} is not valid JSON: {e}") from e
+
+
+def _blank_comments(text: str) -> str:
+    """HTML comments hold provenance and notes, not resume text. Blanked rather
+    than removed so line numbers still point at the right place."""
+    return re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+
+
+def _sections(lines: list[str]) -> list[str]:
+    """The section each line sits in: the last all-caps bold line or # heading."""
+    current, out = "", []
+    for line in lines:
+        m = SECTION_RE.match(line.strip())
+        if m:
+            name = (m.group(1) or m.group(2)).strip()
+            if m.group(2) or (name == name.upper() and any(c.isalpha() for c in name)):
+                current = name.upper()
+        out.append(current)
+    return out
+
+
+def check_text(text: str, rules: dict) -> list[tuple[int, str]]:
+    """Problems as (line, message); line 0 for whole-document rules.
+
+    Rule kinds, each with an id and a message:
+      forbid   a pattern that must not appear
+      require  a pattern that must appear
+      pattern  with max (at most N matches) and/or only_in (a section name)
+    """
+    body = _blank_comments(text)
+    sections = _sections(body.split("\n"))
+    line_of = lambda pos: body.count("\n", 0, pos) + 1
+    problems = []
+    for rule in rules.get("rules", []):
+        label = f"[{rule.get('id', 'rule')}] {rule.get('message', '')}".rstrip()
+        flags = re.M | (re.I if rule.get("ignore_case") else 0)
+        try:
+            if "forbid" in rule:
+                problems += [(line_of(max(m.end() - 1, m.start())), label)
+                             for m in re.finditer(rule["forbid"], body, flags)]
+            elif "require" in rule:
+                if not re.search(rule["require"], body, flags):
+                    problems.append((0, label))
+            elif "pattern" in rule:
+                matches = list(re.finditer(rule["pattern"], body, flags))
+                if rule.get("only_in"):
+                    allowed = rule["only_in"].upper()
+                    problems += [(line_of(m.start()), f"{label} (only in {allowed})")
+                                 for m in matches if sections[line_of(m.start()) - 1] != allowed]
+                flagged = {n for n, _ in problems}
+                if "max" in rule and len(matches) > rule["max"]:
+                    line = line_of(matches[rule["max"]].start())
+                    if line not in flagged:
+                        problems.append((line, f"{label} ({len(matches)} found, at most {rule['max']})"))
+        except re.error as e:
+            problems.append((0, f"[{rule.get('id', 'rule')}] invalid pattern: {e}"))
+    return sorted(problems)
+
+
+def count_pages(markdown_path: Path) -> int:
+    """Renders to a scratch directory, so checking never touches pdf_dir."""
+    with tempfile.TemporaryDirectory() as tmp:
+        doc = pypdfium2.PdfDocument(str(render_pdf(markdown_path, "check", Path(tmp))))
+        pages = len(doc)
+        doc.close()
+    return pages
+
+
+def check_resume(markdown_path: Path) -> tuple[list[str], list[str]]:
+    """(problems, notes): problems break a rule; notes say what could not be checked."""
+    notes = []
+    try:
+        rules = load_check_rules()
+    except CheckConfigError as e:
+        rules, notes = {}, [f"rules not checked: {e}"]
+    if not rules and not notes:
+        notes.append(f"no check_file in {CURATOR_FILE_NAME}; only page length was checked")
+    problems = [f"line {n}: {msg}" if n else msg
+                for n, msg in check_text(markdown_path.read_text(encoding="utf-8"), rules)]
+    max_pages = rules.get("max_pages", DEFAULT_MAX_PAGES)
+    if max_pages:
+        try:
+            pages = count_pages(markdown_path)
+        except RenderError as e:
+            notes.append(f"page length not checked: {e}")
+        else:
+            if pages > max_pages:
+                problems.append(f"[pages] renders to {pages} pages; at most {max_pages}")
+    return problems, notes
+
+
+def format_check(problems: list[str], notes: list[str]) -> str:
+    head = (f"Check: {len(problems)} problem(s). Fix every one before using this draft."
+            if problems else "Check: no problems found.")
+    return "\n".join([head] + [f"  - {p}" for p in problems] + [f"  (note: {n})" for n in notes])
 
 
 #--------PROMOTION GATE-------------
@@ -1091,6 +1232,21 @@ def cmd_render(args) -> int:
 
 
 #--------INITIALIZATION CONTROLLER-------------
+def cmd_check(args) -> int:
+    """Checks a draft (or any Markdown file) against the rules and the page limit."""
+    configure(resolve_data_dir(args.data_dir), create=False)
+    path = Path(args.name).expanduser()
+    if not path.is_file():
+        matches = match_drafts(args.name)
+        if not _report_matches("draft", args.name, matches):
+            return 1
+        path = matches[0]
+    print(f"Checking {path}")
+    problems, notes = check_resume(path)
+    print(format_check(problems, notes))
+    return 1 if problems else 0
+
+
 def cmd_normalize(args) -> int:
     """Repairs ligature damage in corpus files already on disk.
 
@@ -1158,6 +1314,9 @@ def run_subcommand(name: str, argv: list[str]) -> int:
         parser.add_argument("--with", dest="draft", nargs="+",
                             help="Revised draft to replace it with. Defaults to the draft "
                                  "it was promoted from.")
+    if name == "check":
+        parser.add_argument("name", nargs="+", help="Draft to check: a path, a name, or "
+                                                    "words from its name.")
     if name == "render":
         parser.add_argument("name", nargs="+", help="Corpus resume or draft to render.")
         parser.add_argument("--as", dest="as_name",
@@ -1176,11 +1335,11 @@ def run_subcommand(name: str, argv: list[str]) -> int:
     logging.basicConfig(level=logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")
     handlers = {"promote": cmd_promote, "review": cmd_review, "normalize": cmd_normalize,
-                "redo": cmd_redo, "render": cmd_render}
+                "redo": cmd_redo, "render": cmd_render, "check": cmd_check}
     return handlers[name](args)
 
 
-SUBCOMMANDS = ("review", "promote", "redo", "render", "normalize")
+SUBCOMMANDS = ("review", "promote", "redo", "render", "check", "normalize")
 
 
 def main():

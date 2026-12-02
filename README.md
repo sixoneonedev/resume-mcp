@@ -171,6 +171,7 @@ Optional. Lives in your data directory. The curator agent reads it, and so do
 | `brag_file` | A running log of recent work, relative to the data directory. Optional but see below. |
 | `person_name` | Your name, as in `"Pat Example"`. Lets `promote` suggest `<Name>_<Company>` corpus names. Optional. |
 | `facts_file` | Settled answers to conflicts between resumes, relative to the data directory. Optional; see below. |
+| `check_file` | Rules every draft is checked against, relative to the data directory. Optional; see [Checking drafts](#checking-drafts). |
 
 **Settle conflicts in a facts file.** When variants quote the same achievement
 with different numbers, the curator uses neither and reports the conflict. Write
@@ -423,6 +424,52 @@ If `styles/resume.lua` exists in a clone of this repo,
 `tests/test_local_style.py` checks it against that convention; the tests skip
 otherwise.
 
+## Checking drafts
+
+A drafting agent can be told your rules and still break them: a date you
+corrected, a phrase you banned, the house format. `resume-mcp check` tests a
+draft against rules you write down, and against a page limit, so those slips
+are caught before a PDF goes out instead of after.
+
+Point `check_file` in `curator.json` at a JSON rules file in your data
+directory. Your rules stay with your data, never in this repo. A starting
+point is [`examples/sample-data/checks.json`](examples/sample-data/checks.json).
+
+```json
+{
+  "max_pages": 2,
+  "rules": [
+    {"id": "star-bullets", "message": "Bullets start with '* '", "forbid": "^- "},
+    {"id": "contact-line", "message": "Use the house contact line",
+     "require": "^Somewhere, NC \\| jordan@example\\.com$"},
+    {"id": "signature-phrase", "message": "Once, in the summary only",
+     "pattern": "zero-to-one", "ignore_case": true, "max": 1, "only_in": "SUMMARY"}
+  ]
+}
+```
+
+| Rule key | Meaning |
+|---|---|
+| `forbid` | A regular expression that must not appear. Each match is reported with its line. |
+| `require` | A regular expression that must appear somewhere. |
+| `pattern` + `max` | At most `max` matches. |
+| `pattern` + `only_in` | Matches allowed only in the named section (a bold all-caps line like `**SUMMARY**`, or a `#` heading). |
+| `ignore_case` | Match case-insensitively. Patterns are multiline, so `^` and `$` match each line. |
+| `max_pages` | Render and fail above this many pages. Default `2`; `0` turns it off. |
+
+HTML comments (provenance and notes) are ignored. The page check renders to a
+scratch directory, so it never touches `pdf_dir`; without pandoc or a
+stylesheet it is skipped with a note rather than failing.
+
+Three ways in:
+
+- `resume-mcp check <draft words or path>` prints the problems and exits 1 if
+  there are any, for you or an agent with a shell.
+- The `check_draft(markdown)` tool checks text an agent has not saved. This is
+  how an agent without file access, such as a Cowork task, checks its own work.
+- `draft_resume` runs the check on every draft it saves and returns the result
+  with the path, so a broken draft is never saved silently.
+
 ## Drafting a resume for one job posting
 
 `draft_resume` exists so an automated job-search agent can produce a tailored
@@ -456,6 +503,7 @@ What your AI client can call.
 |---|---|
 | `list_available_resumes` | Lists every variant in the index. |
 | `retrieve_resume(resume_name)` | Returns one variant's full Markdown. |
+| `check_draft(markdown)` | Checks unsaved draft text against `check_file` and the page limit. Read-only. |
 | `get_facts()` | Returns the confirmed-facts file (`facts_file` in `curator.json`), so a drafting agent applies settled answers even without file access. |
 | `find_resume(query_string)` | Whole-word, case-insensitive search across names and content, with matching-line excerpts. |
 | `draft_resume(company, role, markdown, job_url)` | Saves a tailored resume draft to `output_dir/jobs/`, outside the corpus. Does not index it. |
@@ -476,6 +524,7 @@ What you run in a terminal. All accept `--data-dir`.
 | `resume-mcp review` | Lists generated drafts, whether each is in the corpus, and which changed since promotion. Read-only. |
 | `resume-mcp promote <draft> [--as NAME]` | Shows a draft and, on your confirmation, adds it to the corpus and renders its PDF. Interactive only. |
 | `resume-mcp redo <name> [--with <draft>]` | Shows a diff and, on your confirmation, replaces a promoted resume with a revised draft, keeping the old one in `corpus-history/`. Interactive only. |
+| `resume-mcp check <name>` | Checks a draft against `check_file` and the page limit. Exits 1 on any problem. |
 | `resume-mcp render <name> [--as <pdf name>]` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`, named as it would be in the corpus. Changes nothing in the corpus. |
 | `resume-mcp normalize [--apply]` | Reports, or repairs, PDF-extraction damage in the corpus. |
 

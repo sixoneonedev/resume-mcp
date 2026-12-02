@@ -53,12 +53,13 @@ def list_tools():
 def test_server_exposes_exactly_the_documented_tools(corpus):
     names = {tool.name for tool in list_tools()}
     assert names == {"list_available_resumes", "retrieve_resume", "find_resume",
-                     "get_facts", "draft_resume"}
+                     "get_facts", "check_draft", "draft_resume"}
 
 
 def test_every_tool_declares_its_annotations(corpus):
     tools = {tool.name: tool.annotations for tool in list_tools()}
-    for name in ("list_available_resumes", "retrieve_resume", "find_resume", "get_facts"):
+    for name in ("list_available_resumes", "retrieve_resume", "find_resume", "get_facts",
+                 "check_draft"):
         ann = tools[name]
         assert ann.read_only_hint is True, name
         assert ann.destructive_hint is False, name
