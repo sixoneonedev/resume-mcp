@@ -493,6 +493,12 @@ For a step-by-step walkthrough of connecting this to a scheduled Claude Desktop
 call these tools — see [`docs/cowork-integration.md`](docs/cowork-integration.md).
 For a local cron/launchd schedule, see [`examples/scheduling`](examples/scheduling).
 
+To split the work, have the scheduled task find the posting and call
+`queue_posting` instead of drafting. A launchd job then runs the
+[`resume-drafter`](.claude/agents/resume-drafter.md) agent on each queued
+posting, so every draft goes through `check_draft` and the page limit. See
+[Drafting queued postings](examples/scheduling/README.md#drafting-queued-postings).
+
 ## Reference
 
 ### MCP tools
@@ -507,6 +513,7 @@ What your AI client can call.
 | `get_facts()` | Returns the confirmed-facts file (`facts_file` in `curator.json`), so a drafting agent applies settled answers even without file access. |
 | `find_resume(query_string)` | Whole-word, case-insensitive search across names and content, with matching-line excerpts. |
 | `draft_resume(company, role, markdown, job_url)` | Saves a tailored resume draft to `output_dir/jobs/`, outside the corpus. Does not index it. |
+| `queue_posting(company, role, posting_text, job_url)` | Queues a posting's full text in `postings_dir` (default `<data>/postings`) for the `resume-drafter` agent to draft later. Drafts nothing itself. |
 
 `find_resume` matches whole words: `RAG` finds `RAG` and `hybrid RAG` but not
 `storage` or `leverage`. Punctuated terms work as written — `C++`, `.NET`,

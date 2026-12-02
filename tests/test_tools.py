@@ -53,7 +53,7 @@ def list_tools():
 def test_server_exposes_exactly_the_documented_tools(corpus):
     names = {tool.name for tool in list_tools()}
     assert names == {"list_available_resumes", "retrieve_resume", "find_resume",
-                     "get_facts", "check_draft", "draft_resume"}
+                     "get_facts", "check_draft", "draft_resume", "queue_posting"}
 
 
 def test_every_tool_declares_its_annotations(corpus):
@@ -65,11 +65,12 @@ def test_every_tool_declares_its_annotations(corpus):
         assert ann.destructive_hint is False, name
         assert ann.idempotent_hint is True, name
         assert ann.open_world_hint is False, name
-    draft = tools["draft_resume"]
-    assert draft.read_only_hint is False
-    assert draft.destructive_hint is False  #never overwrites an earlier draft
-    assert draft.idempotent_hint is False   #each call writes a new file
-    assert draft.open_world_hint is False
+    for name in ("draft_resume", "queue_posting"):
+        ann = tools[name]
+        assert ann.read_only_hint is False, name
+        assert ann.destructive_hint is False, name  #never overwrites an earlier file
+        assert ann.idempotent_hint is False, name   #each call writes a new file
+        assert ann.open_world_hint is False, name
 
 
 #--------READ TOOLS-------------
@@ -186,3 +187,36 @@ def test_draft_resume_refuses_an_output_dir_inside_the_corpus(corpus):
     (data / "curator.json").write_text(json.dumps({"output_dir": str(inside)}))
     assert call("draft_resume", company="Acme", role="EM", markdown="* One.").startswith("Refused")
     assert not inside.exists()
+
+
+#--------QUEUE-------------
+def test_queue_posting_writes_the_posting_to_the_data_dir(corpus):
+    data, output = corpus
+    text = call("queue_posting", company="Acme Co", role="EM, Platform",
+                posting_text="We need a platform leader.", job_url="https://acme.example/1")
+    queued = list((data / "postings").glob("*.md"))
+    assert len(queued) == 1 and queued[0].name.endswith("-acme-co-em-platform.md")
+    body = queued[0].read_text()
+    assert "<!-- Posting: https://acme.example/1 -->" in body
+    assert body.rstrip().endswith("We need a platform leader.")
+    assert str(queued[0]) in text and not output.exists()  #no draft yet
+
+
+def test_queue_posting_does_not_queue_the_same_posting_twice(corpus):
+    data, _ = corpus
+    call("queue_posting", company="Acme", role="EM", posting_text="text")
+    queued = next((data / "postings").glob("*.md"))
+    (data / "postings" / "done").mkdir()
+    queued.rename(data / "postings" / "done" / queued.name)  #already drafted
+    assert call("queue_posting", company="Acme", role="EM",
+                posting_text="text").startswith("Already queued")
+    assert not list((data / "postings").glob("*.md"))
+
+
+def test_queue_posting_refuses_empty_text_and_honors_postings_dir(corpus, tmp_path):
+    data, output = corpus
+    assert call("queue_posting", company="Acme", role="EM", posting_text=" ").startswith("Error")
+    (data / "curator.json").write_text(json.dumps({"output_dir": str(output),
+                                                   "postings_dir": str(tmp_path / "q")}))
+    call("queue_posting", company="Acme", role="EM", posting_text="text")
+    assert len(list((tmp_path / "q").glob("*.md"))) == 1
