@@ -812,6 +812,37 @@ def corpus_name_problem(corpus_name: str) -> str | None:
     return None
 
 
+#a draft_resume header names the posting, which is what tells one tailored
+#resume from another; the person's name comes from curator.json
+TAILORED_RE = re.compile(r"<!-- Generated: [^|]*\| Tailored for: (.+?) -->")
+
+
+def _name_part(text: str) -> str:
+    """'Acme Corp, Inc.' -> 'Acme_Corp_Inc': words joined for a file name."""
+    return "_".join(re.findall(r"[A-Za-z0-9]+", text))
+
+
+def suggest_corpus_name(draft: Path) -> str:
+    """Default corpus name for a draft: <Name>_<Company>, else the draft's stem.
+
+    Needs person_name in curator.json and a draft_resume header naming the
+    company. If that name is taken, adds the role; if that is taken too, or
+    either piece is missing, falls back to the stem.
+    """
+    person = _name_part(str(load_curator_config().get("person_name") or ""))
+    match = TAILORED_RE.search(draft.read_text(encoding="utf-8"))
+    if not person or not match:
+        return draft.stem
+    role, _, company = match.group(1).rpartition(" at ")
+    if not role or not _name_part(company):
+        return draft.stem
+    base = f"{person}_{_name_part(company)}"
+    for candidate in (base, f"{base}_{_name_part(role)}"):
+        if corpus_name_problem(candidate) is None:
+            return candidate
+    return draft.stem
+
+
 def promote_generated(source: Path, corpus_name: str) -> str:
     """Copies a generated resume into the corpus and indexes it.
 
@@ -932,8 +963,9 @@ def cmd_promote(args) -> int:
     print(f"\nSource: {candidate}")
 
     corpus_name = args.as_name
+    suggested = suggest_corpus_name(candidate)
     while not corpus_name:
-        entered = input(f"\nCorpus name [{candidate.stem}]: ").strip() or candidate.stem
+        entered = input(f"\nCorpus name [{suggested}]: ").strip() or suggested
         problem = corpus_name_problem(entered)
         if problem:
             print(problem)
@@ -1043,10 +1075,18 @@ def cmd_render(args) -> int:
     choices = [f"corpus: {c}" for c in corpus] + [f"draft:  {d}" for d in drafts]
     if not _report_matches("resume", args.name, choices):
         return 1
+
+    #the PDF is what gets sent, so a draft's preview takes the name promote
+    #would suggest rather than a dated filename; promoting later rewrites the
+    #same file from the approved copy
+    pdf_name = getattr(args, "as_name", None)
+    if pdf_name and ("/" in pdf_name or pdf_name.startswith(".")):
+        print(f"Refused: '{pdf_name}' is not a usable file name.", file=sys.stderr)
+        return 1
     if corpus:
-        ok = _render_and_report(CORPUS_DIR / index[corpus[0]], corpus[0])
+        ok = _render_and_report(CORPUS_DIR / index[corpus[0]], pdf_name or corpus[0])
     else:
-        ok = _render_and_report(drafts[0], drafts[0].stem)
+        ok = _render_and_report(drafts[0], pdf_name or suggest_corpus_name(drafts[0]))
     return 0 if ok else 1
 
 
@@ -1120,6 +1160,9 @@ def run_subcommand(name: str, argv: list[str]) -> int:
                                  "it was promoted from.")
     if name == "render":
         parser.add_argument("name", nargs="+", help="Corpus resume or draft to render.")
+        parser.add_argument("--as", dest="as_name",
+                            help="PDF file name, without .pdf. Defaults to the corpus name, "
+                                 "or for a draft the name promote would suggest.")
     if name in ("promote", "redo"):
         parser.add_argument("--no-pdf", action="store_true", help="Skip making the PDF.")
     if name == "normalize":

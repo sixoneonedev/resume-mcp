@@ -149,7 +149,8 @@ one-shot contexts like CI or a cron job.
 
 ### `curator.json` — the base resume agent
 
-Optional. Lives in your data directory. Only the curator agent reads it.
+Optional. Lives in your data directory. The curator agent reads it, and so do
+`draft_resume`, `promote`, and `render` for the locations and names below.
 
 ```json
 {
@@ -168,6 +169,7 @@ Optional. Lives in your data directory. Only the curator agent reads it.
 | `output_dir` | Where generated resumes go. Absolute, or relative to the data directory. Must not be `markdown-resumes/`. |
 | `output_name` | Filename stem for the generated resume. |
 | `brag_file` | A running log of recent work, relative to the data directory. Optional but see below. |
+| `person_name` | Your name, as in `"Pat Example"`. Lets `promote` suggest `<Name>_<Company>` corpus names. Optional. |
 | `facts_file` | Settled answers to conflicts between resumes, relative to the data directory. Optional; see below. |
 
 **Settle conflicts in a facts file.** When variants quote the same achievement
@@ -311,7 +313,10 @@ It also refuses two unsafe names:
 
 You can name a draft by a few words from its filename — `resume-mcp promote
 acme staff v2` — and if you leave out `--as`, `promote` asks for the corpus
-name. The promoted copy starts with a comment recording which draft it came
+name. With `person_name` set in `curator.json`, it suggests
+`<Name>_<Company>` from the draft's header (`Pat_Example_Acme`), adding the
+role if that name is taken; otherwise it suggests the draft's filename. Press
+Enter to accept the suggestion. The promoted copy starts with a comment recording which draft it came
 from; pandoc drops it, so it never appears in a PDF.
 
 ### Replacing a promoted resume: `redo`
@@ -336,6 +341,13 @@ converted from `source-resumes/` — update the source file for those.
 `--no-pdf`), and `resume-mcp render <name>` renders one on demand: a promoted
 resume by its corpus name, or a draft by its filename as a preview. When a
 name matches both, the promoted copy wins; add words to reach a draft.
+
+The PDF is what you send, so it is named the way the resume will be indexed:
+a promoted resume by its corpus name, and a draft by the name `promote` would
+suggest (`Pat_Example_Acme.pdf` with `person_name` set), not its dated
+filename. You can render, apply with that PDF, and promote afterwards; promoting
+rewrites the same file from the approved copy. `--as <name>` picks a different
+file name for one render.
 
 PDFs go to their own folder, never next to the drafts or into the corpus. Both
 locations are set in `curator.json`:
@@ -464,7 +476,7 @@ What you run in a terminal. All accept `--data-dir`.
 | `resume-mcp review` | Lists generated drafts, whether each is in the corpus, and which changed since promotion. Read-only. |
 | `resume-mcp promote <draft> [--as NAME]` | Shows a draft and, on your confirmation, adds it to the corpus and renders its PDF. Interactive only. |
 | `resume-mcp redo <name> [--with <draft>]` | Shows a diff and, on your confirmation, replaces a promoted resume with a revised draft, keeping the old one in `corpus-history/`. Interactive only. |
-| `resume-mcp render <name>` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`. Changes nothing in the corpus. |
+| `resume-mcp render <name> [--as <pdf name>]` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`, named as it would be in the corpus. Changes nothing in the corpus. |
 | `resume-mcp normalize [--apply]` | Reports, or repairs, PDF-extraction damage in the corpus. |
 
 ## How it works
