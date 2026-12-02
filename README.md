@@ -168,6 +168,15 @@ Optional. Lives in your data directory. Only the curator agent reads it.
 | `output_dir` | Where generated resumes go. Absolute, or relative to the data directory. Must not be `markdown-resumes/`. |
 | `output_name` | Filename stem for the generated resume. |
 | `brag_file` | A running log of recent work, relative to the data directory. Optional but see below. |
+| `facts_file` | Settled answers to conflicts between resumes, relative to the data directory. Optional; see below. |
+
+**Settle conflicts in a facts file.** When variants quote the same achievement
+with different numbers, the curator uses neither and reports the conflict. Write
+the right answer in `facts.md` (one bullet per fact, plain prose) and set
+`facts_file`; later builds use those values and stop reporting them. A fact can
+also confirm a claim that only one resume carries, or rule out one you no
+longer want surfaced. It settles what the corpus
+says; it is not a place to add new achievements, which belong in `brag.md`.
 
 **Write a `brag.md`.** Without one the agent can only reorganize what your
 existing resumes already say. Anything you've done since your last tailored
@@ -435,6 +444,7 @@ What your AI client can call.
 |---|---|
 | `list_available_resumes` | Lists every variant in the index. |
 | `retrieve_resume(resume_name)` | Returns one variant's full Markdown. |
+| `get_facts()` | Returns the confirmed-facts file (`facts_file` in `curator.json`), so a drafting agent applies settled answers even without file access. |
 | `find_resume(query_string)` | Whole-word, case-insensitive search across names and content, with matching-line excerpts. |
 | `draft_resume(company, role, markdown, job_url)` | Saves a tailored resume draft to `output_dir/jobs/`, outside the corpus. Does not index it. |
 
