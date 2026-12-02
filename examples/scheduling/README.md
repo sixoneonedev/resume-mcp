@@ -101,6 +101,33 @@ The words "now", "force", or "rebuild" override the cadence gate.
 
 Each run appends to `<corpus>/logs/curator.log`.
 
+## Drafting queued postings
+
+**Optional.** A job-search task (for example a scheduled Claude Desktop run)
+can find a posting and hand it off instead of drafting the resume itself. It
+calls `queue_posting` with the posting's full text, which writes one file to
+`postings_dir` (default `<corpus>/postings`). `draft-queued-postings.sh` runs
+the [`resume-drafter`](../../.claude/agents/resume-drafter.md) agent on each
+queued file, then moves the posting and the agent's report to
+`postings/done/`. A failed run leaves the posting queued for the next try.
+
+The launchd job watches the postings folder, so a draft starts as soon as a
+posting arrives, and also runs daily at 18:00 to retry failures.
+
+```bash
+ln -sfn "$PWD/.claude/agents/resume-drafter.md" ~/.claude/agents/resume-drafter.md
+mkdir -p ~/resume-corpus/postings          # WatchPaths needs it to exist
+cp examples/scheduling/draft-queued-postings.sh ~/bin/
+# edit the plist: script path, corpus path, postings path, resume-mcp path
+cp examples/scheduling/com.example.resume-drafter.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.example.resume-drafter.plist
+```
+
+`RESUME_MCP_BIN` in the plist points at the `resume-mcp` CLI, which the agent
+uses to check and render the saved draft; the runner puts it on `PATH`. Each
+run appends to `<corpus>/logs/drafter.log` and posts a macOS notification.
+Promotion stays manual: read the draft, then `resume-mcp promote`.
+
 ## Why this runs locally, not in the cloud
 
 Your corpus is local files. A scheduled cloud agent has nothing to read. If you

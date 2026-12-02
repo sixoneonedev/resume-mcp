@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS launchd job: drafts a resume whenever a posting lands in the queue
+     (WatchPaths), with a daily 18:00 run to retry anything that failed.
+     The postings directory must exist before the job is loaded. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.resume-drafter</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/ABSOLUTE/PATH/TO/draft-queued-postings.sh</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>RESUME_MCP_DATA_DIR</key>
+    <string>/ABSOLUTE/PATH/TO/your-corpus</string>
+    <key>RESUME_MCP_BIN</key>
+    <string>/ABSOLUTE/PATH/TO/.venv/bin/resume-mcp</string>
+    <key>PATH</key>
+    <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+  </dict>
+
+  <key>WatchPaths</key>
+  <array>
+    <string>/ABSOLUTE/PATH/TO/your-corpus/postings</string>
+  </array>
+
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>18</integer>
+    <key>Minute</key><integer>0</integer>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>

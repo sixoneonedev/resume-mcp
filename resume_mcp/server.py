@@ -617,6 +617,44 @@ def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> s
             + format_check(*check_resume(target)))
 
 
+DEFAULT_POSTINGS_DIR = "postings"
+
+
+def resolve_postings_dir(config: dict | None = None) -> Path:
+    """Queue of postings waiting for a draft: curator.json's postings_dir, else <data>/postings."""
+    config = config if config is not None else load_curator_config()
+    return _resolve_configured(config.get("postings_dir", DEFAULT_POSTINGS_DIR))
+
+
+@mcp.tool(annotations=WRITES_NEW_DRAFT)
+def queue_posting(company: str, role: str, posting_text: str, job_url: str = "") -> str:
+    """Queues one job posting for a resume draft, without drafting it.
+
+    Use this when another agent writes the resume: a scheduled runner picks the
+    posting up and hands it to the resume-drafter agent. posting_text is the
+    posting's full text (responsibilities and qualifications), not a summary;
+    the drafter tailors against it and many job boards can't be fetched later.
+    """
+    if not posting_text.strip():
+        return "Error: posting_text is empty. Nothing was queued."
+
+    queue = resolve_postings_dir()
+    name = f"{date.today().isoformat()}-{slugify(company)}-{slugify(role)}.md"
+    #the same posting queued twice in a day would be drafted twice
+    for existing in (queue / name, queue / "done" / name):
+        if existing.exists():
+            return f"Already queued: {existing}"
+
+    header = [f"<!-- Queued: {date.today().isoformat()} | For: {role} at {company} -->"]
+    if job_url:
+        header.append(f"<!-- Posting: {job_url} -->")
+    queue.mkdir(parents=True, exist_ok=True)
+    _write_atomic(queue / name, "\n".join(header) + "\n\n" + posting_text.strip() + "\n")
+    return (f"Posting queued at {queue / name}\n"
+            f"The resume-drafter agent drafts it on its next run; the draft "
+            f"appears in {resolve_output_dir() / 'jobs'}.")
+
+
 #--------CURATOR CONFIG-------------
 def load_curator_config() -> dict:
     """Reads curator.json for the generated-output location. Defaults if absent."""

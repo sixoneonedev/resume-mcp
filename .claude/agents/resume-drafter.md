@@ -19,6 +19,10 @@ Some job boards render in the browser, so a fetched page may hold only a
 title. If you cannot read the actual requirements, stop and say so. Never
 draft against a title alone.
 
+A posting queued with `queue_posting` is a file holding the full text, with
+the URL in a `<!-- Posting: … -->` comment at the top. Draft from the file;
+pass that URL to `draft_resume`.
+
 From `<corpus>/curator.json` (the corpus is `$RESUME_MCP_DATA_DIR`):
 
 | Field | Use |
@@ -31,8 +35,8 @@ From `<corpus>/curator.json` (the corpus is `$RESUME_MCP_DATA_DIR`):
 
 ## Procedure
 
-The CLI is `resume-mcp`. A scheduled or headless run may not have it on
-`PATH`; if `$RESUME_MCP_BIN` is set, run that instead. If neither works,
+The CLI is `resume-mcp`; run it by that name. Only if that command is not
+found and `$RESUME_MCP_BIN` is set, run that instead. If neither works,
 `check_draft` still checks the rules and the page limit through the server.
 Say in the report that no PDF was made.
 
@@ -62,7 +66,10 @@ Say in the report that no PDF was made.
    draft and run the check again. For length, cut the least relevant material
    for this posting first: older roles, customer-facing detail the role does
    not need, and lines that repeat the summary. Compress before you drop.
-9. **Render it:** `resume-mcp render <path> --data-dir <corpus>`.
+9. **Render it under the draft's own name:**
+   `resume-mcp render <path> --as <draft filename stem> --data-dir <corpus>`.
+   Without `--as`, the PDF takes the default name for the company, and that
+   overwrites the PDF of an earlier draft the person may already have sent.
 10. **Report** (below).
 
 ## Writing rules
