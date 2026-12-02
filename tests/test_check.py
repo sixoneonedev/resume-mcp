@@ -1,4 +1,5 @@
 """The draft checker: rules from check_file, page length, and where it runs."""
+
 import argparse
 import asyncio
 import json
@@ -32,14 +33,30 @@ Built a platform before the term existed.
 RULES = {
     "max_pages": 0,
     "rules": [
-        {"id": "contact", "message": "contact line", "require": r"^Somewhere, NC \| pat@example\.com$"},
+        {
+            "id": "contact",
+            "message": "contact line",
+            "require": r"^Somewhere, NC \| pat@example\.com$",
+        },
         {"id": "bullets", "message": "use * bullets", "forbid": r"^- "},
-        {"id": "tagline", "message": "no colon tagline",
-         "forbid": r"\A\s*\*\*[^*\n]+\*\*\s*\n\s*\*\*[^*\n|]*:"},
-        {"id": "role", "message": "role line format",
-         "forbid": r"^\*[^*|\n]+ (?:[A-Z][a-z]{2} )?\d{4} ?[–-] ?[^*\n]+\*$"},
-        {"id": "term", "message": "once, summary only", "pattern": "before the term existed",
-         "ignore_case": True, "max": 1, "only_in": "SUMMARY"},
+        {
+            "id": "tagline",
+            "message": "no colon tagline",
+            "forbid": r"\A\s*\*\*[^*\n]+\*\*\s*\n\s*\*\*[^*\n|]*:",
+        },
+        {
+            "id": "role",
+            "message": "role line format",
+            "forbid": r"^\*[^*|\n]+ (?:[A-Z][a-z]{2} )?\d{4} ?[–-] ?[^*\n]+\*$",
+        },
+        {
+            "id": "term",
+            "message": "once, summary only",
+            "pattern": "before the term existed",
+            "ignore_case": True,
+            "max": 1,
+            "only_in": "SUMMARY",
+        },
     ],
 }
 
@@ -50,8 +67,9 @@ def corpus(tmp_path):
     s.configure(data)
     output = tmp_path / "base-resumes"
     (data / "checks.json").write_text(json.dumps(RULES))
-    (data / "curator.json").write_text(json.dumps({"output_dir": str(output),
-                                                   "check_file": "checks.json"}))
+    (data / "curator.json").write_text(
+        json.dumps({"output_dir": str(output), "check_file": "checks.json"})
+    )
     (output / "jobs").mkdir(parents=True)
     return data, output / "jobs"
 
@@ -70,23 +88,31 @@ def test_forbid_reports_each_match_on_its_own_line():
 
 
 def test_require_fails_when_the_pattern_is_missing():
-    bad = GOOD.replace("Somewhere, NC | pat@example.com", "Somewhere | pat@example.com | x.com")
+    bad = GOOD.replace(
+        "Somewhere, NC | pat@example.com", "Somewhere | pat@example.com | x.com"
+    )
     assert problems(bad) == [(0, "[contact] contact line")]
 
 
 def test_a_rule_anchored_at_the_top_points_at_the_offending_line():
-    bad = GOOD.replace("**Engineering Leader | Platform**", "**Engineering Leader: Platform**")
+    bad = GOOD.replace(
+        "**Engineering Leader | Platform**", "**Engineering Leader: Platform**"
+    )
     assert problems(bad) == [(5, "[tagline] no colon tagline")]
 
 
 def test_comments_are_ignored_but_line_numbers_survive():
-    bad = GOOD.replace("<!-- Generated", "<!-- - not a bullet\n- still a comment -->\n<!-- Generated")
+    bad = GOOD.replace(
+        "<!-- Generated", "<!-- - not a bullet\n- still a comment -->\n<!-- Generated"
+    )
     assert problems(bad) == []
     assert [n for n, _ in problems(bad.replace("* Led", "- Led"))] == [21]
 
 
 def test_only_in_and_max_flag_repeats_outside_the_section_once():
-    bad = GOOD.replace("* Led the platform team.", "* Led a platform before the term existed.")
+    bad = GOOD.replace(
+        "* Led the platform team.", "* Led a platform before the term existed."
+    )
     assert problems(bad) == [(19, "[term] once, summary only (only in SUMMARY)")]
 
 
@@ -134,6 +160,7 @@ def test_page_limit_is_noted_when_rendering_is_unavailable(corpus, monkeypatch):
 
     def broken(path):
         raise s.RenderError("pandoc is not installed")
+
     monkeypatch.setattr(s, "count_pages", broken)
     found, notes = s.check_resume(draft)
     assert found == [] and notes == ["page length not checked: pandoc is not installed"]
@@ -155,6 +182,7 @@ def call(tool: str, **arguments) -> str:
     async def go():
         async with Client(s.mcp) as client:
             return (await client.call_tool(tool, arguments)).content[0].text
+
     return asyncio.run(go())
 
 
@@ -163,10 +191,14 @@ def test_check_draft_tool_checks_text_that_was_never_saved(corpus):
     assert call("check_draft", markdown=GOOD) == "Check: no problems found."
     text = call("check_draft", markdown=GOOD.replace("* Led", "- Led"))
     assert "1 problem(s)" in text and "line 19: [bullets]" in text
-    assert not list(jobs.iterdir())  #checking writes nothing to the output folder
+    assert not list(jobs.iterdir())  # checking writes nothing to the output folder
 
 
 def test_draft_resume_reports_the_check_with_the_saved_draft(corpus):
-    text = call("draft_resume", company="Acme", role="EM",
-                markdown=GOOD.replace("* Led", "- Led"))
+    text = call(
+        "draft_resume",
+        company="Acme",
+        role="EM",
+        markdown=GOOD.replace("* Led", "- Led"),
+    )
     assert text.startswith("Draft saved to") and "[bullets] use * bullets" in text

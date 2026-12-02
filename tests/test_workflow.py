@@ -1,4 +1,5 @@
 """Index safety and the draft -> promote -> redo -> PDF workflow."""
+
 import argparse
 import json
 import shutil
@@ -36,12 +37,15 @@ def corpus(tmp_path, monkeypatch):
     data = tmp_path / "data"
     s.configure(data)
     output = tmp_path / "base-resumes"
-    #a stylesheet alone, no filter: the minimum a custom style needs
+    # a stylesheet alone, no filter: the minimum a custom style needs
     styles = tmp_path / "styles"
     styles.mkdir()
     (styles / "resume.css").write_text("body { font-family: sans-serif; }")
-    curator = {"output_dir": str(output), "pdf_dir": str(tmp_path / "pdfs"),
-               "style_dir": str(styles)}
+    curator = {
+        "output_dir": str(output),
+        "pdf_dir": str(tmp_path / "pdfs"),
+        "style_dir": str(styles),
+    }
     (data / "curator.json").write_text(json.dumps(curator))
     (output / "jobs").mkdir(parents=True)
     monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
@@ -66,15 +70,15 @@ def ns(**kw):
 
 
 def run(cmd, data, **kw):
-    #commands reconfigure from --data-dir, so point them at the fixture
+    # commands reconfigure from --data-dir, so point them at the fixture
     return cmd(ns(data_dir=str(data), **kw))
 
 
-#--------INDEX SAFETY-------------
+# --------INDEX SAFETY-------------
 def test_reconcile_restores_entries_missing_from_index(corpus):
     for stem in ("A", "B", "C"):
         (s.SOURCE_DIR / f"{stem}.pdf").write_bytes(b"%PDF")
-        (s.CORPUS_DIR / f"{stem}.md").write_text(stem)  #newer than the source
+        (s.CORPUS_DIR / f"{stem}.md").write_text(stem)  # newer than the source
     s.save_index({"A": "A.md"})
     s.reconcile_corpus()
     assert s.load_index() == {"A": "A.md", "B": "B.md", "C": "C.md"}
@@ -88,8 +92,10 @@ def test_unreadable_index_is_never_overwritten(corpus):
 
 def test_concurrent_updates_lose_nothing(corpus):
     s.save_index({})
-    threads = [threading.Thread(target=s.update_config_index, args=(f"k{i}", "x.md"))
-               for i in range(100)]
+    threads = [
+        threading.Thread(target=s.update_config_index, args=(f"k{i}", "x.md"))
+        for i in range(100)
+    ]
     for t in threads:
         t.start()
     for t in threads:
@@ -97,7 +103,7 @@ def test_concurrent_updates_lose_nothing(corpus):
     assert len(s.load_index()) == 100
 
 
-#--------MATCHING-------------
+# --------MATCHING-------------
 def test_words_from_a_name_find_the_draft(corpus):
     _, jobs = corpus
     target = write_draft(jobs, "2026-11-02-acme-engineering-manager-grc")
@@ -106,7 +112,7 @@ def test_words_from_a_name_find_the_draft(corpus):
     assert len(s.match_drafts("acme")) == 2
 
 
-#--------PROMOTE-------------
+# --------PROMOTE-------------
 def test_promote_records_provenance_and_indexes(corpus):
     _, jobs = corpus
     draft = write_draft(jobs, "d1")
@@ -146,7 +152,7 @@ def test_promote_suggests_name_and_company(corpus, monkeypatch):
     set_person_name(data, "Pat Example")
     draft = write_draft(jobs, "2026-11-02-acme-grc")
     assert s.suggest_corpus_name(draft) == "Pat_Example_Acme"
-    answers(monkeypatch, "", "y")  #accept the suggestion
+    answers(monkeypatch, "", "y")  # accept the suggestion
     assert run(s.cmd_promote, data, name="acme grc", as_name=None) == 0
     assert "Pat_Example_Acme" in s.load_index()
 
@@ -164,10 +170,10 @@ def test_suggestion_adds_the_role_when_the_name_is_taken(corpus):
 def test_suggestion_falls_back_to_the_stem(corpus):
     data, jobs = corpus
     draft = write_draft(jobs, "2026-11-02-acme-grc")
-    assert s.suggest_corpus_name(draft) == draft.stem  #no person_name set
+    assert s.suggest_corpus_name(draft) == draft.stem  # no person_name set
     set_person_name(data, "Pat Example")
     untailored = write_draft(jobs, "base-resume", text="**Pat Example**\n")
-    assert s.suggest_corpus_name(untailored) == "base-resume"  #no posting header
+    assert s.suggest_corpus_name(untailored) == "base-resume"  # no posting header
 
 
 def test_commands_refuse_without_a_terminal(corpus, monkeypatch):
@@ -183,7 +189,7 @@ def test_commands_refuse_without_a_terminal(corpus, monkeypatch):
     assert "New bullet" not in (s.CORPUS_DIR / "Pat.md").read_text()
 
 
-#--------REDO-------------
+# --------REDO-------------
 def test_redo_uses_original_draft_and_keeps_history(corpus, monkeypatch):
     data, jobs = corpus
     draft = write_draft(jobs, "d1")
@@ -226,7 +232,7 @@ def test_redo_refuses_resumes_converted_from_source(corpus):
     assert s.redo_promoted("Orig", write_draft(jobs, "d1")).startswith("Refused")
 
 
-#--------REVIEW-------------
+# --------REVIEW-------------
 def test_review_flags_drafts_edited_since_promotion(corpus, capsys):
     data, jobs = corpus
     draft = write_draft(jobs, "d1")
@@ -238,10 +244,11 @@ def test_review_flags_drafts_edited_since_promotion(corpus, capsys):
     assert "resume-mcp redo Pat" in capsys.readouterr().out
 
 
-#--------RENDER-------------
+# --------RENDER-------------
 needs_pandoc = pytest.mark.skipif(
     not (shutil.which("pandoc") and shutil.which("weasyprint")),
-    reason="pandoc and weasyprint are needed to render")
+    reason="pandoc and weasyprint are needed to render",
+)
 
 
 @needs_pandoc
@@ -260,10 +267,11 @@ def test_render_writes_styled_pdf_to_pdf_dir_only(corpus):
     text = page.get_textpage().get_text_range()
     assert "Experience" in text and "Pat Example" in text
     assert "Promoted" not in text
-    #nothing may start left of the page margin (the old overflow bug)
+    # nothing may start left of the page margin (the old overflow bug)
     tp = page.get_textpage()
-    lefts = [tp.get_charbox(i)[0] for i in range(tp.count_chars())
-             if not text[i].isspace()]
+    lefts = [
+        tp.get_charbox(i)[0] for i in range(tp.count_chars()) if not text[i].isspace()
+    ]
     assert min(lefts) > 30
 
 
@@ -272,13 +280,18 @@ def test_render_names_a_draft_pdf_as_promote_would(corpus, monkeypatch):
     set_person_name(data, "Pat Example")
     write_draft(jobs, "2026-11-02-acme-grc")
     rendered = []
-    monkeypatch.setattr(s, "_render_and_report",
-                        lambda path, name: rendered.append((path.stem, name)) or True)
+    monkeypatch.setattr(
+        s,
+        "_render_and_report",
+        lambda path, name: rendered.append((path.stem, name)) or True,
+    )
     assert run(s.cmd_render, data, name="acme grc") == 0
     assert run(s.cmd_render, data, name="acme grc", as_name="Pat_Resume_Acme") == 0
     assert run(s.cmd_render, data, name="acme grc", as_name="../escape") == 1
-    assert rendered == [("2026-11-02-acme-grc", "Pat_Example_Acme"),
-                        ("2026-11-02-acme-grc", "Pat_Resume_Acme")]
+    assert rendered == [
+        ("2026-11-02-acme-grc", "Pat_Example_Acme"),
+        ("2026-11-02-acme-grc", "Pat_Resume_Acme"),
+    ]
 
 
 def test_render_reports_missing_styles(corpus, capsys):
@@ -319,7 +332,7 @@ def test_render_handles_plain_style_drafts(corpus):
     pdf = pypdfium2.PdfDocument(str(s.resolve_pdf_dir() / "plain.pdf"))
     text = pdf[0].get_textpage().get_text_range()
     assert "PAT EXAMPLE" in text and "Led the platform team." in text
-    assert "- Led" not in text  #bullets became a list, not a run-on paragraph
+    assert "- Led" not in text  # bullets became a list, not a run-on paragraph
 
 
 def test_render_prefers_the_promoted_copy(corpus, capsys):
@@ -344,5 +357,7 @@ def test_get_facts_serves_the_configured_file(corpus):
     curator["facts_file"] = "facts.md"
     (data / "curator.json").write_text(json.dumps(curator))
     assert "does not exist" in s.get_facts()
-    (data / "facts.md").write_text("- **Patents:** 1 filed, 2 pending.\n", encoding="utf-8")
+    (data / "facts.md").write_text(
+        "- **Patents:** 1 filed, 2 pending.\n", encoding="utf-8"
+    )
     assert s.get_facts() == "- **Patents:** 1 filed, 2 pending.\n"

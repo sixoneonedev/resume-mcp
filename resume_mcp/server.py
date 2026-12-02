@@ -17,7 +17,7 @@ from pathlib import Path
 
 try:
     import fcntl
-except ImportError:  #Windows: the thread lock still applies
+except ImportError:  # Windows: the thread lock still applies
     fcntl = None
 
 import pypdfium2
@@ -27,7 +27,7 @@ from mcp.types import ToolAnnotations
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
-SUPPORTED_FILE_TYPES = ['.pdf', '.docx']
+SUPPORTED_FILE_TYPES = [".pdf", ".docx"]
 DEFAULT_SERVER_NAME = "Resume Corpus Manager"
 CURATOR_FILE_NAME = "curator.json"
 DEFAULT_OUTPUT_DIR = "base-resumes"
@@ -36,8 +36,8 @@ HISTORY_DIR_NAME = "corpus-history"
 
 logger = logging.getLogger(__name__)
 
-#Paths are resolved at startup, not import, so --data-dir can override the
-#environment and nothing is created just by importing this module.
+# Paths are resolved at startup, not import, so --data-dir can override the
+# environment and nothing is created just by importing this module.
 DATA_DIR = None
 SOURCE_DIR = None
 CORPUS_DIR = None
@@ -89,13 +89,15 @@ def load_index(strict: bool = False) -> dict:
     except json.JSONDecodeError as e:
         if strict:
             raise IndexUnreadableError(f"{CONFIG_FILE} is not valid JSON") from e
-        logger.warning("Index at %s is not valid JSON; treating it as empty", CONFIG_FILE)
+        logger.warning(
+            "Index at %s is not valid JSON; treating it as empty", CONFIG_FILE
+        )
         return {}
 
 
-#Watchdog timers run on separate threads, and Claude Desktop and Claude Code
-#may each run their own server process against the same data dir, so updates
-#need both a thread lock and a file lock.
+# Watchdog timers run on separate threads, and Claude Desktop and Claude Code
+# may each run their own server process against the same data dir, so updates
+# need both a thread lock and a file lock.
 _index_thread_lock = threading.RLock()
 
 
@@ -130,51 +132,58 @@ def modify_index(change) -> bool:
         try:
             data = load_index(strict=True)
         except IndexUnreadableError:
-            logger.error("Index at %s is unreadable; leaving it untouched. "
-                         "Fix or delete it, then restart the server.", CONFIG_FILE)
+            logger.error(
+                "Index at %s is unreadable; leaving it untouched. "
+                "Fix or delete it, then restart the server.",
+                CONFIG_FILE,
+            )
             return False
         if change(data) is not False:
             save_index(data)
         return True
 
 
-
-#--------PDF EXTRACTION QUALITY-------------
-#Apple Pages, and some other PDF producers, embed fonts whose glyphs carry no
-#usable Unicode mapping. Extraction then yields a substitute character where a
-#real one stood, and the substitute differs per glyph and per document:
-#"Pla,orm", "Na>ve", "integra@on", "Innova=on", "producBon", "execuFve",
-#"compaKbility", "soRware" are all the same defect wearing different masks.
+# --------PDF EXTRACTION QUALITY-------------
+# Apple Pages, and some other PDF producers, embed fonts whose glyphs carry no
+# usable Unicode mapping. Extraction then yields a substitute character where a
+# real one stood, and the substitute differs per glyph and per document:
+# "Pla,orm", "Na>ve", "integra@on", "Innova=on", "producBon", "execuFve",
+# "compaKbility", "soRware" are all the same defect wearing different masks.
 #
-#Inferring that mapping was tried and abandoned. There is no reliable key, and
-#a wrong guess silently rewrites the person's resume -- in testing it turned an
-#email address into "nametiexample.com" and "Na>ve" into "Natfve". A
-#resume is a factual claim someone will be asked about in an interview, so
-#quiet corruption is worse than visible damage.
+# Inferring that mapping was tried and abandoned. There is no reliable key, and
+# a wrong guess silently rewrites the person's resume -- in testing it turned an
+# email address into "nametiexample.com" and "Na>ve" into "Natfve". A
+# resume is a factual claim someone will be asked about in an interview, so
+# quiet corruption is worse than visible damage.
 #
-#What is done instead is deterministic: repair the ligatures that DO carry a
-#Unicode mapping, prefer a DOCX source over a PDF whenever both exist, and
-#report the rest rather than guessing at it. Measured on this corpus, DOCX
-#extraction of the same document carries roughly a tenth of the artifacts.
+# What is done instead is deterministic: repair the ligatures that DO carry a
+# Unicode mapping, prefer a DOCX source over a PDF whenever both exist, and
+# report the rest rather than guessing at it. Measured on this corpus, DOCX
+# extraction of the same document carries roughly a tenth of the artifacts.
 
 LIGATURES = {
-    "\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl",
-    "\ufb03": "ffi", "\ufb04": "ffl", "\ufb05": "ft", "\ufb06": "st",
-    #U+FFFE is a permanent non-character and never valid in text. These PDFs
-    #carry it where a hyphen was broken across a line: "self<FFFE>paced",
-    #"circuit<FFFE>switched". A plain hyphen is the only sensible reading, and
-    #leaving an invalid code point in the corpus is strictly worse.
+    "\ufb00": "ff",
+    "\ufb01": "fi",
+    "\ufb02": "fl",
+    "\ufb03": "ffi",
+    "\ufb04": "ffl",
+    "\ufb05": "ft",
+    "\ufb06": "st",
+    # U+FFFE is a permanent non-character and never valid in text. These PDFs
+    # carry it where a hyphen was broken across a line: "self<FFFE>paced",
+    # "circuit<FFFE>switched". A plain hyphen is the only sensible reading, and
+    # leaving an invalid code point in the corpus is strictly worse.
     "\ufffe": "-",
 }
 
-#lowest index wins when the same document is present in several formats
-SOURCE_PREFERENCE = ['.docx', '.pdf']
+# lowest index wins when the same document is present in several formats
+SOURCE_PREFERENCE = [".docx", ".pdf"]
 
-#a lowercase letter, then something that cannot sit inside a word, then a
-#lowercase letter. Deliberately excludes punctuation that legitimately appears
-#mid-word, and runs of capitals, so product names like FSxONTAP do not count.
-#excludes Markdown emphasis, which DOCX conversion legitimately produces, and
-#real typography: curly quotes and en/em dashes ("Raspberry Pi\u2013based")
+# a lowercase letter, then something that cannot sit inside a word, then a
+# lowercase letter. Deliberately excludes punctuation that legitimately appears
+# mid-word, and runs of capitals, so product names like FSxONTAP do not count.
+# excludes Markdown emphasis, which DOCX conversion legitimately produces, and
+# real typography: curly quotes and en/em dashes ("Raspberry Pi\u2013based")
 DAMAGE_RE = re.compile(
     r"[a-z][^a-z\sA-Z0-9.,;:()/\-'\u2018\u2019\u201c\u201d\u2013\u2014&*_\[\]]+[a-z]"
 )
@@ -191,7 +200,7 @@ def normalize_extraction(text: str) -> str:
     return text
 
 
-#email addresses contain an "@" between letters and are not damage
+# email addresses contain an "@" between letters and are not damage
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]{2,}(?:\.[\w-]{2,})+")
 
 
@@ -217,9 +226,7 @@ def convert_document(source_path: Path) -> str:
     if source_path.suffix.lower() == ".pdf":
         pdf = pypdfium2.PdfDocument(str(source_path))
         try:
-            return "\n".join(
-                page.get_textpage().get_text_range() for page in pdf
-            )
+            return "\n".join(page.get_textpage().get_text_range() for page in pdf)
         finally:
             pdf.close()
     return markitdown.convert(str(source_path)).text_content
@@ -243,11 +250,12 @@ def process_file(source_path: Path):
     if source_path.suffix.lower() not in SUPPORTED_FILE_TYPES:
         return
 
-    #a cleaner copy of the same document may sit beside this one
+    # a cleaner copy of the same document may sit beside this one
     best = preferred_source(source_path)
     if best != source_path:
-        logger.info("Skipping %s; %s extracts more cleanly",
-                    source_path.name, best.name)
+        logger.info(
+            "Skipping %s; %s extracts more cleanly", source_path.name, best.name
+        )
         return
 
     logger.info("Compiling changes for: %s", source_path.name)
@@ -256,11 +264,11 @@ def process_file(source_path: Path):
         md_filename = f"{source_path.stem}.md"
         md_path = CORPUS_DIR / md_filename
 
-        #save output, repairing ligature damage from PDF extraction
+        # save output, repairing ligature damage from PDF extraction
         with open(md_path, "w", encoding="utf-8") as f:
             f.write(normalize_extraction(result))
 
-        #update config tracking
+        # update config tracking
         if update_config_index(source_path.stem, md_filename):
             logger.info("Successfully written to corpus: %s", md_filename)
     except Exception:
@@ -286,7 +294,7 @@ def remove_from_corpus(source_path: Path):
     logger.info("Removed %s from active corpus", source_path.stem)
 
 
-#---DEBOUNCE SCHEDULER
+# ---DEBOUNCE SCHEDULER
 DEBOUNCE_SECONDS = 2.0
 
 _pending = {}
@@ -302,7 +310,9 @@ def schedule_change(source_path: Path, action):
     markitdown from reading a PDF that is still being written.
     """
     token = next(_token_seq)
-    timer = threading.Timer(DEBOUNCE_SECONDS, _run_pending, args=(source_path, action, token))
+    timer = threading.Timer(
+        DEBOUNCE_SECONDS, _run_pending, args=(source_path, action, token)
+    )
     timer.daemon = True
     with _pending_lock:
         previous = _pending.get(source_path)
@@ -316,9 +326,9 @@ def _run_pending(source_path: Path, action, token: int):
     with _pending_lock:
         current = _pending.get(source_path)
         if current is None or current[0] != token:
-            return  #a newer event superseded this one while the timer was firing
+            return  # a newer event superseded this one while the timer was firing
         del _pending[source_path]
-    #runs on the timer thread, so a failure here can never kill the observer
+    # runs on the timer thread, so a failure here can never kill the observer
     try:
         action(source_path)
     except Exception:
@@ -333,7 +343,7 @@ def cancel_pending_changes():
         _pending.clear()
 
 
-#---WATCHDOG FILE SYSTEM MONITOR
+# ---WATCHDOG FILE SYSTEM MONITOR
 class ResumeChangeHandler(FileSystemEventHandler):
     """Listens to the source directory and queues debounced corpus updates"""
 
@@ -355,7 +365,7 @@ class ResumeChangeHandler(FileSystemEventHandler):
             self._queue(Path(event.src_path), remove_from_corpus)
 
     def on_moved(self, event):
-        #Word and Pages save by writing a temp file and renaming it into place
+        # Word and Pages save by writing a temp file and renaming it into place
         if event.is_directory:
             return
         self._queue(Path(event.src_path), remove_from_corpus)
@@ -384,18 +394,22 @@ def reconcile_corpus():
         if not md_path.exists() or best.stat().st_mtime > md_path.stat().st_mtime:
             stale.append(best)
         elif best.stem not in index:
-            #converted earlier but dropped from the index; without this, an
-            #index that lost entries would never recover them
+            # converted earlier but dropped from the index; without this, an
+            # index that lost entries would never recover them
             unindexed.append(best.stem)
 
     if unindexed:
+
         def restore(data):
             for stem in unindexed:
                 data.setdefault(stem, f"{stem}.md")
 
         if modify_index(restore):
-            logger.info("Startup reconcile: re-indexed %d resume(s) missing from %s",
-                        len(unindexed), CONFIG_FILE.name)
+            logger.info(
+                "Startup reconcile: re-indexed %d resume(s) missing from %s",
+                len(unindexed),
+                CONFIG_FILE.name,
+            )
 
     if not stale:
         logger.info("Corpus is already up to date with %s", SOURCE_DIR.name)
@@ -419,13 +433,21 @@ def start_file_watcher():
     return observer
 
 
-#MCP tool annotations (issue #1). Every tool works only on local files, so none
-#is open-world. The read tools change nothing; draft_resume writes, but only a
-#new file beside earlier drafts, so it is neither destructive nor idempotent.
-READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
-                            idempotent_hint=True, open_world_hint=False)
-WRITES_NEW_DRAFT = ToolAnnotations(read_only_hint=False, destructive_hint=False,
-                                   idempotent_hint=False, open_world_hint=False)
+# MCP tool annotations (issue #1). Every tool works only on local files, so none
+# is open-world. The read tools change nothing; draft_resume writes, but only a
+# new file beside earlier drafts, so it is neither destructive nor idempotent.
+READ_ONLY = ToolAnnotations(
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False,
+)
+WRITES_NEW_DRAFT = ToolAnnotations(
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=False,
+    open_world_hint=False,
+)
 
 
 @mcp.tool(annotations=READ_ONLY)
@@ -433,7 +455,9 @@ def list_available_resumes() -> str:
     """Lists variations of resumes in the corpus"""
     data = load_index()
     if not data:
-        return "No resumes found. Please drop your files into the source-resumes directory"
+        return (
+            "No resumes found. Please drop your files into the source-resumes directory"
+        )
     return "Available Resumes:\n" + "\n".join([f" - {name}" for name in data])
 
 
@@ -522,20 +546,23 @@ def find_resume(query_string: str) -> str:
                 if len(matching_lines) > len(excerpts):
                     result += f"\n   ... and {len(matching_lines) - len(excerpts)} more matching lines"
             results.append(result)
-        elif folded in name.casefold() or any(folded in line.casefold() for line in lines):
-            #matched only inside a longer word; worth reporting so an empty
-            #result does not read as "nothing in the corpus"
+        elif folded in name.casefold() or any(
+            folded in line.casefold() for line in lines
+        ):
+            # matched only inside a longer word; worth reporting so an empty
+            # result does not read as "nothing in the corpus"
             substring_only.append(name)
 
     if not results:
         if substring_only:
-            return (f"Search results: no whole-word match for '{query}'. "
-                    f"{len(substring_only)} variant(s) contain it inside a longer "
-                    f"word (e.g. 'RAG' within 'storage'). Try a longer phrase.")
+            return (
+                f"Search results: no whole-word match for '{query}'. "
+                f"{len(substring_only)} variant(s) contain it inside a longer "
+                f"word (e.g. 'RAG' within 'storage'). Try a longer phrase."
+            )
         return "Search results: No resumes match the query"
 
     return "Search results:\n" + "\n".join(results)
-
 
 
 def slugify(text: str) -> str:
@@ -577,14 +604,16 @@ def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> s
 
     output_dir = resolve_output_dir()
 
-    #a draft written inside the corpus would become evidence for the next draft
+    # a draft written inside the corpus would become evidence for the next draft
     try:
         output_dir.relative_to(CORPUS_DIR)
     except ValueError:
         pass
     else:
-        return (f"Refused: output_dir ({output_dir}) is inside the corpus "
-                f"({CORPUS_DIR}). Generated drafts must stay out of the corpus.")
+        return (
+            f"Refused: output_dir ({output_dir}) is inside the corpus "
+            f"({CORPUS_DIR}). Generated drafts must stay out of the corpus."
+        )
 
     jobs_dir = output_dir / "jobs"
     jobs_dir.mkdir(parents=True, exist_ok=True)
@@ -593,8 +622,8 @@ def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> s
     name = f"{today}-{slugify(company)}-{slugify(role)}"
     target = jobs_dir / f"{name}.md"
 
-    #a second draft for the same role on the same day gets a suffix rather than
-    #overwriting the first
+    # a second draft for the same role on the same day gets a suffix rather than
+    # overwriting the first
     counter = 2
     while target.exists():
         target = jobs_dir / f"{name}-{counter}.md"
@@ -607,14 +636,17 @@ def draft_resume(company: str, role: str, markdown: str, job_url: str = "") -> s
     if job_url:
         header.insert(1, f"<!-- Posting: {job_url} -->")
 
-    target.write_text("\n".join(header) + "\n\n" + markdown.strip() + "\n",
-                      encoding="utf-8")
+    target.write_text(
+        "\n".join(header) + "\n\n" + markdown.strip() + "\n", encoding="utf-8"
+    )
 
-    return (f"Draft saved to {target}\n"
-            f"It is NOT in the corpus. A person can preview it as a PDF, then promote it:\n"
-            f"  resume-mcp render {target.stem} --data-dir {DATA_DIR}\n"
-            f"  resume-mcp promote {target.stem} --data-dir {DATA_DIR}\n"
-            + format_check(*check_resume(target)))
+    return (
+        f"Draft saved to {target}\n"
+        f"It is NOT in the corpus. A person can preview it as a PDF, then promote it:\n"
+        f"  resume-mcp render {target.stem} --data-dir {DATA_DIR}\n"
+        f"  resume-mcp promote {target.stem} --data-dir {DATA_DIR}\n"
+        + format_check(*check_resume(target))
+    )
 
 
 DEFAULT_POSTINGS_DIR = "postings"
@@ -640,7 +672,7 @@ def queue_posting(company: str, role: str, posting_text: str, job_url: str = "")
 
     queue = resolve_postings_dir()
     name = f"{date.today().isoformat()}-{slugify(company)}-{slugify(role)}.md"
-    #the same posting queued twice in a day would be drafted twice
+    # the same posting queued twice in a day would be drafted twice
     for existing in (queue / name, queue / "done" / name):
         if existing.exists():
             return f"Already queued: {existing}"
@@ -649,13 +681,17 @@ def queue_posting(company: str, role: str, posting_text: str, job_url: str = "")
     if job_url:
         header.append(f"<!-- Posting: {job_url} -->")
     queue.mkdir(parents=True, exist_ok=True)
-    _write_atomic(queue / name, "\n".join(header) + "\n\n" + posting_text.strip() + "\n")
-    return (f"Posting queued at {queue / name}\n"
-            f"The resume-drafter agent drafts it on its next run; the draft "
-            f"appears in {resolve_output_dir() / 'jobs'}.")
+    _write_atomic(
+        queue / name, "\n".join(header) + "\n\n" + posting_text.strip() + "\n"
+    )
+    return (
+        f"Posting queued at {queue / name}\n"
+        f"The resume-drafter agent drafts it on its next run; the draft "
+        f"appears in {resolve_output_dir() / 'jobs'}."
+    )
 
 
-#--------CURATOR CONFIG-------------
+# --------CURATOR CONFIG-------------
 def load_curator_config() -> dict:
     """Reads curator.json for the generated-output location. Defaults if absent."""
     defaults = {"output_dir": DEFAULT_OUTPUT_DIR, "output_name": "base-resume"}
@@ -708,10 +744,10 @@ def resolve_style_dir(config: dict | None = None) -> Path:
     return _resolve_configured(config.get("style_dir") or "styles")
 
 
-#--------PROVENANCE-------------
-#A promoted copy starts with one comment naming the draft it came from, so
+# --------PROVENANCE-------------
+# A promoted copy starts with one comment naming the draft it came from, so
 #'redo' knows where to look and 'review' can tell when a draft has been edited
-#since. Pandoc drops HTML comments, so it never shows up in a PDF.
+# since. Pandoc drops HTML comments, so it never shows up in a PDF.
 PROVENANCE_RE = re.compile(r"\A<!-- Promoted: (\S+) \| From: (.+?) -->\n")
 
 
@@ -720,11 +756,11 @@ def split_provenance(text: str) -> tuple[dict | None, str]:
     m = PROVENANCE_RE.match(text)
     if not m:
         return None, text
-    return {"date": m.group(1), "source": Path(m.group(2))}, text[m.end():]
+    return {"date": m.group(1), "source": Path(m.group(2))}, text[m.end() :]
 
 
 def with_provenance(text: str, source: Path) -> str:
-    _, body = split_provenance(text)  #never stack two provenance lines
+    _, body = split_provenance(text)  # never stack two provenance lines
     return f"<!-- Promoted: {date.today().isoformat()} | From: {source.resolve()} -->\n{body}"
 
 
@@ -742,7 +778,7 @@ def promoted_sources() -> dict[Path, str]:
     return found
 
 
-#--------NAME MATCHING-------------
+# --------NAME MATCHING-------------
 def _tokens(query: str) -> list[str]:
     return [t for t in re.split(r"[-_\s]+", query.casefold()) if t]
 
@@ -768,7 +804,9 @@ def match_drafts(query: str) -> list[Path]:
     by_stem = collections.defaultdict(list)
     for d in drafts:
         by_stem[d.stem].append(d)
-    stems = _token_match(Path(query).stem if query.endswith(".md") else query, list(by_stem))
+    stems = _token_match(
+        Path(query).stem if query.endswith(".md") else query, list(by_stem)
+    )
     return [d for s in stems for d in by_stem[s]]
 
 
@@ -782,16 +820,21 @@ def _report_matches(kind: str, query: str, matches: list) -> bool:
         return True
     if not matches:
         print(f"No {kind} matches '{query}'.", file=sys.stderr)
-        print(f"Run 'resume-mcp review --data-dir {DATA_DIR}' to see what is available.",
-              file=sys.stderr)
+        print(
+            f"Run 'resume-mcp review --data-dir {DATA_DIR}' to see what is available.",
+            file=sys.stderr,
+        )
     else:
-        print(f"'{query}' matches {len(matches)} {kind}s. Be more specific:", file=sys.stderr)
+        print(
+            f"'{query}' matches {len(matches)} {kind}s. Be more specific:",
+            file=sys.stderr,
+        )
         for m in matches:
             print(f"  {m}", file=sys.stderr)
     return False
 
 
-#--------PDF RENDERING-------------
+# --------PDF RENDERING-------------
 class RenderError(Exception):
     pass
 
@@ -804,22 +847,31 @@ def render_pdf(markdown_path: Path, pdf_name: str, out_dir: Path | None = None) 
     if not shutil.which("weasyprint"):
         raise RenderError("weasyprint is not installed (brew install weasyprint)")
 
-    #resume.css is required; resume.lua is optional. A filter lets a style
-    #rebuild structure (headings, role lines) that plain Markdown lacks, but a
-    #stylesheet alone is enough to style pandoc's default HTML.
+    # resume.css is required; resume.lua is optional. A filter lets a style
+    # rebuild structure (headings, role lines) that plain Markdown lacks, but a
+    # stylesheet alone is enough to style pandoc's default HTML.
     style_dir = resolve_style_dir()
     lua, css = style_dir / "resume.lua", style_dir / "resume.css"
     if not css.is_file():
-        raise RenderError(f"resume.css not found in {style_dir}. Set style_dir in "
-                          f"{CURATOR_FILE_NAME}; see 'Styling PDFs' in the README.")
+        raise RenderError(
+            f"resume.css not found in {style_dir}. Set style_dir in "
+            f"{CURATOR_FILE_NAME}; see 'Styling PDFs' in the README."
+        )
 
     pdf_dir = out_dir or resolve_pdf_dir()
     pdf_dir.mkdir(parents=True, exist_ok=True)
     out = pdf_dir / f"{pdf_name}.pdf"
-    #plain-style drafts put "- " bullets directly under a role line
-    command = [pandoc, "-f", "markdown+lists_without_preceding_blankline",
-               str(markdown_path), "-o", str(out),
-               "--pdf-engine=weasyprint", f"--css={css}"]
+    # plain-style drafts put "- " bullets directly under a role line
+    command = [
+        pandoc,
+        "-f",
+        "markdown+lists_without_preceding_blankline",
+        str(markdown_path),
+        "-o",
+        str(out),
+        "--pdf-engine=weasyprint",
+        f"--css={css}",
+    ]
     if lua.is_file():
         command.append(f"--lua-filter={lua}")
     result = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -833,18 +885,20 @@ def _render_and_report(markdown_path: Path, pdf_name: str) -> bool:
         out = render_pdf(markdown_path, pdf_name)
     except RenderError as e:
         print(f"PDF not created: {e}", file=sys.stderr)
-        print(f"Retry with:  resume-mcp render {pdf_name} --data-dir {DATA_DIR}",
-              file=sys.stderr)
+        print(
+            f"Retry with:  resume-mcp render {pdf_name} --data-dir {DATA_DIR}",
+            file=sys.stderr,
+        )
         return False
     print(f"PDF: {out}")
     return True
 
 
-#--------CHECKS-------------
-#A draft can break a rule the person already settled (a fact, a phrase, the
-#house format) and nothing notices until the PDF has gone out. The rules live
-#in the data directory, named by check_file in curator.json, so this engine
-#stays generic and nobody's personal rules ship in the repo.
+# --------CHECKS-------------
+# A draft can break a rule the person already settled (a fact, a phrase, the
+# house format) and nothing notices until the PDF has gone out. The rules live
+# in the data directory, named by check_file in curator.json, so this engine
+# stays generic and nobody's personal rules ship in the repo.
 DEFAULT_MAX_PAGES = 2
 SECTION_RE = re.compile(r"^(?:\*\*([^*\n]+)\*\*|#{1,2} +(.+?))\s*$")
 
@@ -861,7 +915,9 @@ def load_check_rules(config: dict | None = None) -> dict:
         return {}
     path = _resolve_configured(raw)
     if not path.is_file():
-        raise CheckConfigError(f"{path} (check_file in {CURATOR_FILE_NAME}) does not exist")
+        raise CheckConfigError(
+            f"{path} (check_file in {CURATOR_FILE_NAME}) does not exist"
+        )
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
@@ -871,7 +927,12 @@ def load_check_rules(config: dict | None = None) -> dict:
 def _blank_comments(text: str) -> str:
     """HTML comments hold provenance and notes, not resume text. Blanked rather
     than removed so line numbers still point at the right place."""
-    return re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.DOTALL)
+    return re.sub(
+        r"<!--.*?-->",
+        lambda m: re.sub(r"[^\n]", " ", m.group(0)),
+        text,
+        flags=re.DOTALL,
+    )
 
 
 def _sections(lines: list[str]) -> list[str]:
@@ -904,8 +965,10 @@ def check_text(text: str, rules: dict) -> list[tuple[int, str]]:
         flags = re.MULTILINE | (re.IGNORECASE if rule.get("ignore_case") else 0)
         try:
             if "forbid" in rule:
-                problems += [(line_of(max(m.end() - 1, m.start())), label)
-                             for m in re.finditer(rule["forbid"], body, flags)]
+                problems += [
+                    (line_of(max(m.end() - 1, m.start())), label)
+                    for m in re.finditer(rule["forbid"], body, flags)
+                ]
             elif "require" in rule:
                 if not re.search(rule["require"], body, flags):
                     problems.append((0, label))
@@ -913,13 +976,21 @@ def check_text(text: str, rules: dict) -> list[tuple[int, str]]:
                 matches = list(re.finditer(rule["pattern"], body, flags))
                 if rule.get("only_in"):
                     allowed = rule["only_in"].upper()
-                    problems += [(line_of(m.start()), f"{label} (only in {allowed})")
-                                 for m in matches if sections[line_of(m.start()) - 1] != allowed]
+                    problems += [
+                        (line_of(m.start()), f"{label} (only in {allowed})")
+                        for m in matches
+                        if sections[line_of(m.start()) - 1] != allowed
+                    ]
                 flagged = {n for n, _ in problems}
                 if "max" in rule and len(matches) > rule["max"]:
                     line = line_of(matches[rule["max"]].start())
                     if line not in flagged:
-                        problems.append((line, f"{label} ({len(matches)} found, at most {rule['max']})"))
+                        problems.append(
+                            (
+                                line,
+                                f"{label} ({len(matches)} found, at most {rule['max']})",
+                            )
+                        )
         except re.error as e:
             problems.append((0, f"[{rule.get('id', 'rule')}] invalid pattern: {e}"))
     return sorted(problems)
@@ -942,9 +1013,13 @@ def check_resume(markdown_path: Path) -> tuple[list[str], list[str]]:
     except CheckConfigError as e:
         rules, notes = {}, [f"rules not checked: {e}"]
     if not rules and not notes:
-        notes.append(f"no check_file in {CURATOR_FILE_NAME}; only page length was checked")
-    problems = [f"line {n}: {msg}" if n else msg
-                for n, msg in check_text(markdown_path.read_text(encoding="utf-8"), rules)]
+        notes.append(
+            f"no check_file in {CURATOR_FILE_NAME}; only page length was checked"
+        )
+    problems = [
+        f"line {n}: {msg}" if n else msg
+        for n, msg in check_text(markdown_path.read_text(encoding="utf-8"), rules)
+    ]
     max_pages = rules.get("max_pages", DEFAULT_MAX_PAGES)
     if max_pages:
         try:
@@ -953,21 +1028,29 @@ def check_resume(markdown_path: Path) -> tuple[list[str], list[str]]:
             notes.append(f"page length not checked: {e}")
         else:
             if pages > max_pages:
-                problems.append(f"[pages] renders to {pages} pages; at most {max_pages}")
+                problems.append(
+                    f"[pages] renders to {pages} pages; at most {max_pages}"
+                )
     return problems, notes
 
 
 def format_check(problems: list[str], notes: list[str]) -> str:
-    head = (f"Check: {len(problems)} problem(s). Fix every one before using this draft."
-            if problems else "Check: no problems found.")
-    return "\n".join([head] + [f"  - {p}" for p in problems] + [f"  (note: {n})" for n in notes])
+    head = (
+        f"Check: {len(problems)} problem(s). Fix every one before using this draft."
+        if problems
+        else "Check: no problems found."
+    )
+    return "\n".join(
+        [head] + [f"  - {p}" for p in problems] + [f"  (note: {n})" for n in notes]
+    )
 
 
-#--------PROMOTION GATE-------------
-#Generated drafts land outside the corpus. They can be promoted into it, or
-#replace an earlier promotion, but only by a person at a terminal: a resume
-#written by a model should not become evidence for the next one without
-#someone having read it first.
+# --------PROMOTION GATE-------------
+# Generated drafts land outside the corpus. They can be promoted into it, or
+# replace an earlier promotion, but only by a person at a terminal: a resume
+# written by a model should not become evidence for the next one without
+# someone having read it first.
+
 
 def _write_atomic(path: Path, text: str):
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -980,19 +1063,23 @@ def corpus_name_problem(corpus_name: str) -> str | None:
     if not corpus_name or "/" in corpus_name or corpus_name.startswith("."):
         return f"'{corpus_name}' is not a usable file name."
     if (CORPUS_DIR / f"{corpus_name}.md").exists() or corpus_name in load_index():
-        return (f"'{corpus_name}' is already in the corpus. To replace it, run:\n"
-                f"  resume-mcp redo {corpus_name}")
-    #a source binary with this stem would have its markdown regenerated on the
-    #next reconcile, silently discarding whatever was promoted here
+        return (
+            f"'{corpus_name}' is already in the corpus. To replace it, run:\n"
+            f"  resume-mcp redo {corpus_name}"
+        )
+    # a source binary with this stem would have its markdown regenerated on the
+    # next reconcile, silently discarding whatever was promoted here
     for suffix in SUPPORTED_FILE_TYPES:
         if (SOURCE_DIR / f"{corpus_name}{suffix}").exists():
-            return (f"source-resumes/{corpus_name}{suffix} exists, and reconcile would "
-                    f"overwrite the promoted copy. Pick another name.")
+            return (
+                f"source-resumes/{corpus_name}{suffix} exists, and reconcile would "
+                f"overwrite the promoted copy. Pick another name."
+            )
     return None
 
 
-#a draft_resume header names the posting, which is what tells one tailored
-#resume from another; the person's name comes from curator.json
+# a draft_resume header names the posting, which is what tells one tailored
+# resume from another; the person's name comes from curator.json
 TAILORED_RE = re.compile(r"<!-- Generated: [^|]*\| Tailored for: (.+?) -->")
 
 
@@ -1034,20 +1121,26 @@ def promote_generated(source: Path, corpus_name: str) -> str:
     target = CORPUS_DIR / f"{corpus_name}.md"
     _write_atomic(target, with_provenance(source.read_text(encoding="utf-8"), source))
     if not update_config_index(corpus_name, target.name):
-        target.unlink()  #undo the copy so promoting again is not refused
-        return (f"Not promoted: {CONFIG_FILE.name} is unreadable. "
-                f"Fix it, then promote again.")
+        target.unlink()  # undo the copy so promoting again is not refused
+        return (
+            f"Not promoted: {CONFIG_FILE.name} is unreadable. "
+            f"Fix it, then promote again."
+        )
     return f"Promoted '{corpus_name}' into the corpus."
 
 
 def redo_problem(corpus_name: str) -> str | None:
     """Why a corpus entry cannot be replaced by a draft, or None if it can."""
     if corpus_name not in load_index():
-        return f"'{corpus_name}' is not in the corpus. Use 'resume-mcp promote' instead."
+        return (
+            f"'{corpus_name}' is not in the corpus. Use 'resume-mcp promote' instead."
+        )
     for suffix in SUPPORTED_FILE_TYPES:
         if (SOURCE_DIR / f"{corpus_name}{suffix}").exists():
-            return (f"'{corpus_name}' is converted from source-resumes/{corpus_name}{suffix}. "
-                    f"Update that file instead; the server reconverts it.")
+            return (
+                f"'{corpus_name}' is converted from source-resumes/{corpus_name}{suffix}. "
+                f"Update that file instead; the server reconverts it."
+            )
     return None
 
 
@@ -1062,7 +1155,7 @@ def redo_promoted(corpus_name: str, source: Path) -> str:
 
     target = CORPUS_DIR / load_index()[corpus_name]
     if target.is_file():
-        #outside markdown-resumes/, so old versions are never indexed or searched
+        # outside markdown-resumes/, so old versions are never indexed or searched
         history = DATA_DIR / HISTORY_DIR_NAME
         history.mkdir(exist_ok=True)
         stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
@@ -1073,13 +1166,16 @@ def redo_promoted(corpus_name: str, source: Path) -> str:
 
 
 def _require_terminal(action: str) -> bool:
-    #the gate. a cron job, a headless agent, or a piped script has no person in
-    #it, and this step exists precisely to require one.
+    # the gate. a cron job, a headless agent, or a piped script has no person in
+    # it, and this step exists precisely to require one.
     if sys.stdin.isatty():
         return True
     print(f"Refused: {action} requires an interactive terminal.", file=sys.stderr)
-    print("A generated resume should be read by a person before it becomes "
-          "evidence for the next one.", file=sys.stderr)
+    print(
+        "A generated resume should be read by a person before it becomes "
+        "evidence for the next one.",
+        file=sys.stderr,
+    )
     return False
 
 
@@ -1099,12 +1195,16 @@ def cmd_review(args) -> int:
         modified = date.fromtimestamp(f.stat().st_mtime).isoformat()
         corpus_name = sources.get(f.resolve())
         if corpus_name:
-            _, body = split_provenance((CORPUS_DIR / index[corpus_name]).read_text(encoding="utf-8"))
+            _, body = split_provenance(
+                (CORPUS_DIR / index[corpus_name]).read_text(encoding="utf-8")
+            )
             if body == f.read_text(encoding="utf-8"):
                 state = f"in corpus as {corpus_name}"
             else:
-                state = (f"in corpus as {corpus_name}, but the draft has changed since. "
-                         f"Update with: resume-mcp redo {corpus_name}")
+                state = (
+                    f"in corpus as {corpus_name}, but the draft has changed since. "
+                    f"Update with: resume-mcp redo {corpus_name}"
+                )
         elif f.name in index.values():
             state = "in corpus"
         else:
@@ -1113,7 +1213,9 @@ def cmd_review(args) -> int:
         print(f"    {state} (modified {modified})")
     print(f"\nPDFs go to {resolve_pdf_dir()}")
     print("Preview:  resume-mcp render <draft>")
-    print("Promote:  resume-mcp promote <draft>      Replace:  resume-mcp redo <corpus name>")
+    print(
+        "Promote:  resume-mcp promote <draft>      Replace:  resume-mcp redo <corpus name>"
+    )
     print("Promotion is interactive by design -- a person reads it first.")
     return 0
 
@@ -1194,8 +1296,10 @@ def cmd_redo(args) -> int:
         draft = meta["source"]
     else:
         where = f" ({meta['source']} no longer exists)" if meta else ""
-        print(f"Don't know which draft to use for '{corpus_name}'{where}. Name it:",
-              file=sys.stderr)
+        print(
+            f"Don't know which draft to use for '{corpus_name}'{where}. Name it:",
+            file=sys.stderr,
+        )
         print(f"  resume-mcp redo {corpus_name} --with <draft>", file=sys.stderr)
         return 1
 
@@ -1210,8 +1314,11 @@ def cmd_redo(args) -> int:
         return 2
 
     diff = difflib.unified_diff(
-        current_body.splitlines(), new_text.splitlines(),
-        fromfile=f"corpus: {corpus_name}", tofile=f"draft: {draft.name}", lineterm="",
+        current_body.splitlines(),
+        new_text.splitlines(),
+        fromfile=f"corpus: {corpus_name}",
+        tofile=f"draft: {draft.name}",
+        lineterm="",
     )
     print("=" * 72)
     print("\n".join(diff))
@@ -1238,14 +1345,17 @@ def cmd_render(args) -> int:
     configure(resolve_data_dir(args.data_dir), create=False)
     index = load_index()
 
-    #a promoted resume renders from its corpus copy, so the PDF always matches
-    #what was approved; a draft renders as a preview before promotion
-    #one matching promoted resume wins; add words to reach a draft instead
-    #("acme staff" -> the promoted copy, "acme staff v2" -> the v2 draft)
+    # a promoted resume renders from its corpus copy, so the PDF always matches
+    # what was approved; a draft renders as a preview before promotion
+    # one matching promoted resume wins; add words to reach a draft instead
+    # ("acme staff" -> the promoted copy, "acme staff v2" -> the v2 draft)
     corpus = match_corpus(args.name)
     drafts = match_drafts(args.name)
-    exact_draft = [d for d in drafts if d.stem == Path(args.name).stem
-                   or d == Path(args.name).expanduser().resolve()]
+    exact_draft = [
+        d
+        for d in drafts
+        if d.stem == Path(args.name).stem or d == Path(args.name).expanduser().resolve()
+    ]
     if exact_draft:
         corpus, drafts = [], exact_draft
     elif corpus:
@@ -1255,9 +1365,9 @@ def cmd_render(args) -> int:
     if not _report_matches("resume", args.name, choices):
         return 1
 
-    #the PDF is what gets sent, so a draft's preview takes the name promote
-    #would suggest rather than a dated filename; promoting later rewrites the
-    #same file from the approved copy
+    # the PDF is what gets sent, so a draft's preview takes the name promote
+    # would suggest rather than a dated filename; promoting later rewrites the
+    # same file from the approved copy
     pdf_name = getattr(args, "as_name", None)
     if pdf_name and ("/" in pdf_name or pdf_name.startswith(".")):
         print(f"Refused: '{pdf_name}' is not a usable file name.", file=sys.stderr)
@@ -1269,7 +1379,7 @@ def cmd_render(args) -> int:
     return 0 if ok else 1
 
 
-#--------INITIALIZATION CONTROLLER-------------
+# --------INITIALIZATION CONTROLLER-------------
 def cmd_check(args) -> int:
     """Checks a draft (or any Markdown file) against the rules and the page limit."""
     configure(resolve_data_dir(args.data_dir), create=False)
@@ -1313,14 +1423,20 @@ def cmd_normalize(args) -> int:
         return 0
 
     total = sum(c for _, _, _, c in damaged)
-    print(f"{len(damaged)} of {len(index)} corpus files carry extraction damage "
-          f"({total} artifacts):\n")
+    print(
+        f"{len(damaged)} of {len(index)} corpus files carry extraction damage "
+        f"({total} artifacts):\n"
+    )
     for name, _, text, count in damaged:
         fixed = normalize_extraction(text)
         sample = next(
-            (f"{b.strip()}  ->  {a.strip()}"
-             for b, a in zip(text.splitlines(), fixed.splitlines(), strict=False)
-             if b != a), "")
+            (
+                f"{b.strip()}  ->  {a.strip()}"
+                for b, a in zip(text.splitlines(), fixed.splitlines(), strict=False)
+                if b != a
+            ),
+            "",
+        )
         print(f"  {name}  ({count})")
         if sample:
             print(f"      {sample[:150]}")
@@ -1339,41 +1455,76 @@ def cmd_normalize(args) -> int:
 
 def run_subcommand(name: str, argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog=f"resume-mcp {name}")
-    parser.add_argument("--data-dir", help="Corpus location. Defaults to "
-                                           "$RESUME_MCP_DATA_DIR, then the working directory.")
+    parser.add_argument(
+        "--data-dir",
+        help="Corpus location. Defaults to "
+        "$RESUME_MCP_DATA_DIR, then the working directory.",
+    )
     if name == "promote":
-        parser.add_argument("name", nargs="+", help="Draft to promote: a path, a name, or "
-                                                    "words from its name (acme staff v2).")
-        parser.add_argument("--as", dest="as_name",
-                            help="Corpus name to promote it under. Asked for if omitted.")
+        parser.add_argument(
+            "name",
+            nargs="+",
+            help="Draft to promote: a path, a name, or "
+            "words from its name (acme staff v2).",
+        )
+        parser.add_argument(
+            "--as",
+            dest="as_name",
+            help="Corpus name to promote it under. Asked for if omitted.",
+        )
     if name == "redo":
-        parser.add_argument("name", nargs="+", help="Promoted resume to replace: its corpus "
-                                                    "name, or words from it.")
-        parser.add_argument("--with", dest="draft", nargs="+",
-                            help="Revised draft to replace it with. Defaults to the draft "
-                                 "it was promoted from.")
+        parser.add_argument(
+            "name",
+            nargs="+",
+            help="Promoted resume to replace: its corpus name, or words from it.",
+        )
+        parser.add_argument(
+            "--with",
+            dest="draft",
+            nargs="+",
+            help="Revised draft to replace it with. Defaults to the draft "
+            "it was promoted from.",
+        )
     if name == "check":
-        parser.add_argument("name", nargs="+", help="Draft to check: a path, a name, or "
-                                                    "words from its name.")
+        parser.add_argument(
+            "name",
+            nargs="+",
+            help="Draft to check: a path, a name, or words from its name.",
+        )
     if name == "render":
         parser.add_argument("name", nargs="+", help="Corpus resume or draft to render.")
-        parser.add_argument("--as", dest="as_name",
-                            help="PDF file name, without .pdf. Defaults to the corpus name, "
-                                 "or for a draft the name promote would suggest.")
+        parser.add_argument(
+            "--as",
+            dest="as_name",
+            help="PDF file name, without .pdf. Defaults to the corpus name, "
+            "or for a draft the name promote would suggest.",
+        )
     if name in ("promote", "redo"):
-        parser.add_argument("--no-pdf", action="store_true", help="Skip making the PDF.")
+        parser.add_argument(
+            "--no-pdf", action="store_true", help="Skip making the PDF."
+        )
     if name == "normalize":
-        parser.add_argument("--apply", action="store_true",
-                            help="Rewrite the damaged files. Without this, only reports.")
+        parser.add_argument(
+            "--apply",
+            action="store_true",
+            help="Rewrite the damaged files. Without this, only reports.",
+        )
     args = parser.parse_args(argv)
     for field in ("name", "draft"):
         if isinstance(getattr(args, field, None), list):
             setattr(args, field, " ".join(getattr(args, field)))
 
-    logging.basicConfig(level=logging.WARNING,
-                        format="%(levelname)s %(name)s: %(message)s")
-    handlers = {"promote": cmd_promote, "review": cmd_review, "normalize": cmd_normalize,
-                "redo": cmd_redo, "render": cmd_render, "check": cmd_check}
+    logging.basicConfig(
+        level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s"
+    )
+    handlers = {
+        "promote": cmd_promote,
+        "review": cmd_review,
+        "normalize": cmd_normalize,
+        "redo": cmd_redo,
+        "render": cmd_render,
+        "check": cmd_check,
+    }
     return handlers[name](args)
 
 
@@ -1381,20 +1532,20 @@ SUBCOMMANDS = ("review", "promote", "redo", "render", "check", "normalize")
 
 
 def main():
-    #bare invocation runs the MCP server, so an existing MCP client config
-    #keeps working unchanged; subcommands are opt-in by name
+    # bare invocation runs the MCP server, so an existing MCP client config
+    # keeps working unchanged; subcommands are opt-in by name
     if len(sys.argv) > 1 and sys.argv[1] in SUBCOMMANDS:
         return run_subcommand(sys.argv[1], sys.argv[2:])
 
     parser = argparse.ArgumentParser(
         prog="resume-mcp",
         description="MCP server that keeps a searchable Markdown corpus of your resumes. "
-                    "Subcommands: review, promote, redo, render, normalize.",
+        "Subcommands: review, promote, redo, render, normalize.",
     )
     parser.add_argument(
         "--data-dir",
         help="Folder holding source-resumes/ and markdown-resumes/. "
-             "Defaults to $RESUME_MCP_DATA_DIR, then the working directory.",
+        "Defaults to $RESUME_MCP_DATA_DIR, then the working directory.",
     )
     parser.add_argument(
         "--no-watch",
@@ -1419,7 +1570,7 @@ def main():
         watcher = start_file_watcher()
 
     try:
-        #Launch FastMCP over standard I/O transport loop
+        # Launch FastMCP over standard I/O transport loop
         mcp.run()
     finally:
         cancel_pending_changes()
