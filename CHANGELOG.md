@@ -4,6 +4,13 @@ All notable changes to resume-mcp. Versions follow [semantic
 versioning](https://semver.org/): while the version starts with 0, a minor
 bump (0.2 → 0.3) can change behavior, and a patch bump only fixes bugs.
 
+## Unreleased
+
+### Changed
+- **Brag file dates** are when the work happened, not when you added it. A
+  backfilled accomplishment from a past job goes under its own month, and the
+  agents place it under the role those dates fall in.
+
 ## 0.2.0 — 2026-12-02
 
 ### Added

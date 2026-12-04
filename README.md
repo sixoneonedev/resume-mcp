@@ -183,7 +183,7 @@ says; it is not a place to add new achievements, which belong in `brag.md`.
 
 **Write a `brag.md`.** Without one the agent can only reorganize what your
 existing resumes already say. Anything you've done since your last tailored
-resume is invisible to it.
+resume, or left off every one, is invisible to it.
 
 ### The brag file format
 
@@ -208,8 +208,12 @@ actually sent an employer. So it needs dates and numbers — not polish.
 
 Five rules, and they are the whole format:
 
-1. **Group under `## YYYY-MM` headings.** Month granularity is enough. The
-   curator uses dates to work out what is new since the last build.
+1. **Group under `## YYYY-MM` headings for when the work happened**, not when
+   you wrote it down. Month granularity is enough. An accomplishment from a
+   past job that you're only now adding goes under its own month, in date
+   order with the rest, so the agent places it under the right role. If you
+   don't know the month, use your best guess and name the employer in the
+   bullet.
 2. **One accomplishment per bullet, past tense, starting with a verb.** This is
    the shape a resume bullet already has, so less gets lost in translation.
 3. **Include the number if you know it; omit it if you don't.** Never estimate.

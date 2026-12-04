@@ -105,9 +105,11 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
    the files directly only if the server is unavailable, and say so in your
    report.
 3. **Read the brag file** if present. It is evidence, on equal footing with a
-   resume that was actually sent to an employer — it exists to carry work that
-   postdates every variant in the corpus. Its format: `## YYYY-MM` headings,
-   one past-tense accomplishment per bullet, optional scope tags (`[led]`,
+   resume that was actually sent to an employer — it exists to carry work no
+   variant has: recent work, or older work every variant left out. Its format:
+   `## YYYY-MM` headings giving when the work happened (not when it was
+   logged), so place each entry under the role those dates fall in; one
+   past-tense accomplishment per bullet, optional scope tags (`[led]`,
    `[built]`, `[advised]`, `[spoke]`, `[shipped]`). Entries are deliberately
    unpolished; phrasing them is your job. An entry without a number stays
    without a number.
