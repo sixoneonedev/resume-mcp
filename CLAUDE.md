@@ -80,6 +80,13 @@ and weasyprint; tests that need them skip when they're missing.
   are imperative and describe the behavior change ("Queue postings for the
   resume-drafter and run it when one arrives"), with a body that says why.
 - Run ruff and the full suite before committing; CI runs both.
+- Add a line under a new top section of `CHANGELOG.md` for any change a user
+  would notice.
+- **Releasing:** bump `__version__` in `resume_mcp/__init__.py` (the only place
+  the version lives), date its `CHANGELOG.md` section, merge, then tag `main`
+  with `git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow checks
+  the tag matches `__version__` and publishes the changelog section as the
+  GitHub release.
 - A checkout may be the live install: Claude Desktop, launchd jobs, and agent
   symlinks can all point into it. Switching branches changes what they run,
   and the MCP server picks up code changes only after the client restarts.

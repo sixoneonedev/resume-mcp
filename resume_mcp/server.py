@@ -27,6 +27,8 @@ from mcp.types import ToolAnnotations
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
+from resume_mcp import __version__
+
 SUPPORTED_FILE_TYPES = [".pdf", ".docx"]
 DEFAULT_SERVER_NAME = "Resume Corpus Manager"
 CURATOR_FILE_NAME = "curator.json"
@@ -1540,12 +1542,15 @@ def main():
     parser = argparse.ArgumentParser(
         prog="resume-mcp",
         description="MCP server that keeps a searchable Markdown corpus of your resumes. "
-        "Subcommands: review, promote, redo, render, normalize.",
+        "Subcommands: review, promote, redo, render, check, normalize.",
     )
     parser.add_argument(
         "--data-dir",
         help="Folder holding source-resumes/ and markdown-resumes/. "
         "Defaults to $RESUME_MCP_DATA_DIR, then the working directory.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
     )
     parser.add_argument(
         "--no-watch",

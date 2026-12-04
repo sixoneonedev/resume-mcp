@@ -528,6 +528,7 @@ What you run in a terminal. All accept `--data-dir`.
 | Command | What it does |
 |---|---|
 | `resume-mcp` | Runs the MCP server. This is what your AI client invokes. |
+| `resume-mcp --version` | Prints the installed version. Release notes are in [CHANGELOG.md](CHANGELOG.md). |
 | `resume-mcp review` | Lists generated drafts, whether each is in the corpus, and which changed since promotion. Read-only. |
 | `resume-mcp promote <draft> [--as NAME]` | Shows a draft and, on your confirmation, adds it to the corpus and renders its PDF. Interactive only. |
 | `resume-mcp redo <name> [--with <draft>]` | Shows a diff and, on your confirmation, replaces a promoted resume with a revised draft, keeping the old one in `corpus-history/`. Interactive only. |
