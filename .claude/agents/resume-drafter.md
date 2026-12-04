@@ -29,7 +29,7 @@ From `<corpus>/curator.json` (the corpus is `$RESUME_MCP_DATA_DIR`):
 |---|---|
 | `template_file` | The house format. Follow it exactly, including the rules in its header comment. |
 | `facts_file` | Settled facts. Also served by the `get_facts` tool. |
-| `brag_file` | Recent work no resume carries yet. It is evidence. |
+| `brag_file` | Work no resume carries yet, under `## YYYY-MM` headings for when it happened. It is evidence. |
 | `check_file` | The rules `check_draft` and `resume-mcp check` enforce. |
 | `output_dir` | Where `draft_resume` saves. You never choose the path yourself. |
 
