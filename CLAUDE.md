@@ -86,7 +86,10 @@ and weasyprint; tests that need them skip when they're missing.
   the version lives), date its `CHANGELOG.md` section, merge, then tag `main`
   with `git tag vX.Y.Z && git push origin vX.Y.Z`. The release workflow checks
   the tag matches `__version__` and publishes the changelog section as the
-  GitHub release.
+  GitHub release. While the version starts with 0, bump the minor version for
+  a behavior change and the patch version for a bug fix only. After a bump,
+  rerun `.venv/bin/pip install -e '.[dev]'`: the editable install records the
+  version, so `test_version.py` fails until you do.
 - A checkout may be the live install: Claude Desktop, launchd jobs, and agent
   symlinks can all point into it. Switching branches changes what they run,
   and the MCP server picks up code changes only after the client restarts.
