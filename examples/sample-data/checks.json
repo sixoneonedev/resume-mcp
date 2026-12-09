@@ -2,7 +2,7 @@
   "max_pages": 2,
   "rules": [
     {"id": "contact-line", "message": "Contact line must be exactly the house version",
-     "require": "^Somewhere, NC \\| linkedin\\.com/in/jordanrivera \\| jordan@example\\.com$"},
+     "require": "^Somewhere, OR \\| linkedin\\.com/in/jordanrivera \\| jordan@example\\.com$"},
     {"id": "star-bullets", "message": "Bullets start with '* ', not '- '",
      "forbid": "^- "},
     {"id": "short-months", "message": "Use three-letter months in date ranges (Jan 2024 – Jul 2026)",

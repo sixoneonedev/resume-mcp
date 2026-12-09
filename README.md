@@ -445,7 +445,7 @@ point is [`examples/sample-data/checks.json`](examples/sample-data/checks.json).
   "rules": [
     {"id": "star-bullets", "message": "Bullets start with '* '", "forbid": "^- "},
     {"id": "contact-line", "message": "Use the house contact line",
-     "require": "^Somewhere, NC \\| jordan@example\\.com$"},
+     "require": "^Somewhere, OR \\| jordan@example\\.com$"},
     {"id": "signature-phrase", "message": "Once, in the summary only",
      "pattern": "zero-to-one", "ignore_case": true, "max": 1, "only_in": "SUMMARY"}
   ]

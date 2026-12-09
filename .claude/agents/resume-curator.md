@@ -164,8 +164,8 @@ a scheduler can fire monthly and the agent still only rebuilds quarterly.
   If `resume-mcp render` is available, render the result and trim until the PDF
   is two pages.
 - **Section headings are names only.** No dates, sources, or parentheticals in a
-  heading ("INDEPENDENT TECHNICAL PRACTICE", not "…(BEGUN AT RECURSE CENTER,
-  F1'26; …)"). Dates and context belong on the entry line under it.
+  heading ("INDEPENDENT TECHNICAL PRACTICE", not "…(BEGUN DURING A
+  SABBATICAL, 2025; …)"). Dates and context belong on the entry line under it.
 - **Match the corpus's formatting conventions.** This corpus is converted from
   PDF and DOCX, so quirks in heading and date style are load-bearing — follow
   the dominant pattern across variants rather than imposing Markdown idiom.
