@@ -39,9 +39,12 @@ shopt -s nullglob
 for posting in "$POSTINGS_DIR"/*.md; do
   name="$(basename "$posting" .md)"
   report="$POSTINGS_DIR/done/$name.report.md"
+  # The in-progress report lives in logs/, not done/: a session that finds a
+  # .tmp next to finished reports reads it as another drafter at work.
+  tmp="$(dirname "$LOG")/$name.report.tmp"
   echo "=== $(date '+%Y-%m-%d %H:%M:%S') drafting $name ===" >> "$LOG"
   if (cd "$CORPUS" && RESUME_MCP_DATA_DIR="$CORPUS" claude -p \
-      "Use the resume-drafter agent to draft a resume for the job posting in $posting. The posting's full text is in that file; its URL is in the Posting comment at the top." \
+      "You are the scheduled drafter, started by draft-queued-postings.sh. No one will answer questions, and no other drafter is running: the newest 'drafting' line in logs/drafter.log is this run. Skip any CLAUDE.md steps meant for interactive sessions. Start the resume-drafter agent now to draft a resume for the job posting in $posting. The posting's full text is in that file; its URL is in the Posting comment at the top. Once the draft is saved, end your reply with one line: DRAFT: followed by the draft's absolute path." \
       --allowedTools Read Edit Glob Grep \
         "Bash(resume-mcp check:*)" "Bash(resume-mcp render:*)" \
         mcp__resume__list_available_resumes \
@@ -51,14 +54,19 @@ for posting in "$POSTINGS_DIR"/*.md; do
         mcp__resume__check_draft \
         mcp__resume__draft_resume \
       --add-dir "$OUTPUT_DIR" \
-      --permission-mode acceptEdits) > "$report.tmp" 2>> "$LOG"; then
-    mv "$report.tmp" "$report"
+      --permission-mode acceptEdits) > "$tmp" 2>> "$LOG" \
+    && grep -qE "^DRAFT: $OUTPUT_DIR/.+\.md[[:space:]]*$" "$tmp"; then
+    mv "$tmp" "$report"
     mv "$posting" "$POSTINGS_DIR/done/"
     cat "$report" >> "$LOG"
     notify "Draft ready: $name"
   else
-    rm -f "$report.tmp"
-    echo "failed; $name stays queued" >> "$LOG"
+    # Exit 0 with no DRAFT: line (the agent stopped to ask, say) is a failure
+    # too. The line stands in for looking at OUTPUT_DIR, which launchd's shell
+    # often can't read: macOS privacy controls cover ~/Documents.
+    if [[ -s "$tmp" ]]; then cat "$tmp" >> "$LOG"; fi
+    rm -f "$tmp"
+    echo "failed: no DRAFT: line in the report; $name stays queued" >> "$LOG"
     notify "Draft failed: $name (see logs/drafter.log)"
   fi
 done
