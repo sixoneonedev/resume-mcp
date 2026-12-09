@@ -38,8 +38,9 @@ the person picks **resume**, **CV** or **both**:
 }
 ```
 
-- `base_max_pages`: the base resume's limit. Onboarding **asks** for it and
-  offers 2 as the default. The curator reads it instead of a fixed "two pages".
+- `base_max_pages`: the base resume's limit. Onboarding **asks** for it once
+  and offers 2 as the default, and the person can change it later in
+  settings. The curator reads it instead of a fixed "two pages".
 - `targeted_max_pages`: the limit for resumes tailored to a role. It defaults
   to 2 and is configurable, and the posting form can override it for one draft.
 - **CV: no page limit.** The setting doesn't exist for CVs, so it can't be
