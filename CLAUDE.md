@@ -21,6 +21,7 @@ draft per posting).
 | `examples/scheduling/` | launchd/cron runners for both agents. Keep them generic: no personal paths. |
 | `examples/sample-data/` | A tiny fake corpus for trying it out and for docs. |
 | `docs/` | Cowork integration notes and the social preview image. |
+| `docs/adr/` | Architecture decision records. Read them before changing what they decide; a changed decision gets a new record. |
 
 ## Commands
 
