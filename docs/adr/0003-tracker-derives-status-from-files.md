@@ -63,5 +63,7 @@ The tracker uses both:
 - Derived status depends on files staying where the tracker expects them.
   Retention therefore leaves an index line for every archived job instead of
   removing the job without a trace.
-- A posting with no URL can't be joined. `queue_posting` already requires
-  `job_url`. Postings added by hand without one show up as unlinked rows.
+- A posting with no URL can't be joined. `queue_posting` takes `job_url` as
+  optional, so the UI's posting form requires it, and a posting queued without
+  one falls back to its file name as the key and shows as unlinked until a URL
+  is added.

@@ -10,13 +10,19 @@ Code: an MCP server, a CLI for the human steps, two agents, and shell runners
 for scheduling. Someone else adopting it has to do a lot by hand:
 
 1. build the corpus from their resumes and fix what didn't convert;
-2. write a job-search prompt and install a scheduled job with their own paths;
-3. review drafts, render them, and promote the one they sent;
-4. keep track of where each application stands;
-5. keep old drafts and postings from piling up.
+2. keep their confirmed facts and brag file current, since both outrank the
+   corpus when the agents write;
+3. draft a resume for one specific role, on demand;
+4. keep a base resume current on a schedule, with the curator;
+5. write a job-search prompt and install a scheduled search with their own
+   paths;
+6. review drafts, render them, and promote the one they sent;
+7. keep track of where each application stands;
+8. keep old drafts and postings from piling up.
 
-A front end should make those five jobs straightforward without becoming a
-second product to maintain. Constraints:
+A front end should make each of these an explicit, named option, not
+something the person has to know to set up, without becoming a second
+product to maintain. Constraints:
 
 - Installing should stay one `pip install`. Users shouldn't need Node or a
   build step.
@@ -61,9 +67,16 @@ Ship a local web UI in the same Python package, started with `resume-mcp ui`.
 
 ## Consequences
 
-- Each of the five jobs becomes a UI milestone that is useful on its own.
-  Building on the maintainer's own data first (tracker, review, retention)
-  makes it real before onboarding is designed for others.
+- The jobs group into milestones that are each useful on their own. Building
+  the parts an existing user needs first (tracker, review, facts and brag,
+  retention) makes them real before onboarding is designed for new users.
+- "Draft for one role" and the scheduled search share one path: both call
+  `queue_posting`, and the same drafter runner drafts the posting. The UI
+  never drafts by a second route, so a draft made on demand is checked,
+  rendered and tracked exactly like a scheduled one. Without a scheduler
+  installed, the UI starts the runner itself after queueing.
+- Editing facts and the brag file is covered by
+  [0005](0005-ui-edits-facts-and-brag.md).
 - The module split is a prerequisite and touches most of the code, so it
   lands as its own PR with the full suite green before any UI work.
 - The UI needs tests through Starlette's test client, using the `corpus`
