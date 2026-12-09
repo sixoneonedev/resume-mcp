@@ -7,6 +7,11 @@ bump (0.2 → 0.3) can change behavior, and a patch bump only fixes bugs.
 ## Unreleased
 
 ### Changed
+- **resume-drafter balances roles and cuts repetition first.** A posting whose
+  title names one technology no longer pulls most bullets into the most recent
+  role. When a draft runs long, the drafter cuts repeated points before older
+  work, keeps ownership, scale and cost evidence, and says at the top of its
+  report if it couldn't edit the saved draft.
 - **Brag file dates** are when the work happened, not when you added it. A
   backfilled accomplishment from a past job goes under its own month, and the
   agents place it under the role those dates fall in.
