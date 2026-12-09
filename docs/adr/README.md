@@ -10,6 +10,7 @@ the conversation that produced them. One decision per file, about a page each.
 | [0003](0003-tracker-derives-status-from-files.md) | The job tracker derives status from files and stores only what a person tells it | Proposed |
 | [0004](0004-retention-compresses-and-slims.md) | Retention compresses old jobs and keeps only what can't be rebuilt | Proposed |
 | [0005](0005-ui-edits-facts-and-brag.md) | The UI edits facts and the brag file directly | Proposed |
+| [0006](0006-resume-and-cv-are-separate-document-types.md) | Resume and CV are separate document types, each with its own page limit | Proposed |
 
 ## Format
 

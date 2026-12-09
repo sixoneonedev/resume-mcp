@@ -12,8 +12,10 @@ for scheduling. Someone else adopting it has to do a lot by hand:
 1. build the corpus from their resumes and fix what didn't convert;
 2. keep their confirmed facts and brag file current, since both outrank the
    corpus when the agents write;
-3. draft a resume for one specific role, on demand;
-4. keep a base resume current on a schedule, with the curator;
+3. draft a resume, a CV, or both for one specific role, on demand;
+4. keep a base resume, a base CV, or both current on a schedule, with the
+   curator (document types and page limits are in
+   [0006](0006-resume-and-cv-are-separate-document-types.md));
 5. write a job-search prompt and install a scheduled search with their own
    paths;
 6. review drafts, render them, and promote the one they sent;
