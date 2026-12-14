@@ -1,6 +1,6 @@
 # 0003. The job tracker derives status from files and stores only what a person tells it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -79,3 +79,4 @@ The tracker uses both:
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved with changes | msmekka | Added a Consequences bullet: provenance stores absolute paths, so moving `output_dir` breaks the Promoted link; match on resolved paths, fall back to the file name, and have `review` report provenance that points to a missing file. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |

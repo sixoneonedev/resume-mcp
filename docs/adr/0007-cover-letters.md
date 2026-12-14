@@ -1,6 +1,6 @@
 # 0007. Cover letters are a third document type that may read their paired draft
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -106,3 +106,4 @@ types.
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved with changes | msmekka | Retention follows 0004's per-status rules for letters. The document type is stored in the corpus index, not the provenance comment, because converted cover letters have no provenance and `redo` refuses them; existing entries get a one-time guess from the name that a person confirms. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |
