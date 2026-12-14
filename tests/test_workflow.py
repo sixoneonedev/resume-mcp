@@ -16,7 +16,7 @@ DRAFT = """<!-- Generated: 2026-11-02 | Tailored for: EM GRC at Acme -->
 
 **Engineering Leader | Platform**
 
-Somewhere, NC | [github.com/pat](https://github.com/pat)
+Somewhere, OR | [github.com/pat](https://github.com/pat)
 
 **Experience**
 
@@ -310,7 +310,7 @@ PLAIN_DRAFT = """<!-- Generated: 2026-11-02 | Tailored for: EM at Acme -->
 
 PAT EXAMPLE
 Engineering Leader | Platform
-Somewhere, NC | github.com/pat
+Somewhere, OR | github.com/pat
 
 SUMMARY
 Engineering leader who builds platforms.
@@ -360,6 +360,6 @@ def test_get_facts_serves_the_configured_file(corpus):
     (data / "curator.json").write_text(json.dumps(curator))
     assert "does not exist" in s.get_facts()
     (data / "facts.md").write_text(
-        "- **Patents:** 1 filed, 2 pending.\n", encoding="utf-8"
+        "- **Degree:** B.S., completed 2015.\n", encoding="utf-8"
     )
-    assert s.get_facts() == "- **Patents:** 1 filed, 2 pending.\n"
+    assert s.get_facts() == "- **Degree:** B.S., completed 2015.\n"

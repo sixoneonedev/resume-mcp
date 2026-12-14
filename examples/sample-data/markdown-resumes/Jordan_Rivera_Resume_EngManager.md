@@ -2,7 +2,7 @@ Jordan Rivera
 
 Engineering Manager, Developer Platforms
 
-Durham, NC | jordan.rivera@example.com | linkedin.com/in/example
+Portland, OR | jordan.rivera@example.com | linkedin.com/in/example
 
 PROFESSIONAL SUMMARY
 

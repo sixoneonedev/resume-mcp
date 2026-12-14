@@ -43,7 +43,12 @@ and weasyprint; tests that need them skip when they're missing.
 - **Personal data never enters the repo.** A corpus, `curator.json`,
   `facts.md`, `brag.md`, `styles/`, and every `.pdf`/`.docx` are gitignored.
   Don't commit absolute paths or real resume content; use
-  `examples/sample-data` in docs and tests.
+  `examples/sample-data` in docs and tests. That covers everything public:
+  code, tests, examples, docs, decision records, commit messages, issues and
+  PRs. Never describe a real person's job search or corpus: no employers,
+  roles, locations, dates, metrics or history from a real resume, and no counts
+  or sizes from a real install. Invent fictional details, and use general
+  figures for measurements.
 - **Generated drafts stay out of the corpus.** `draft_resume` writes to
   `output_dir` and refuses one inside the corpus. A model-written draft must
   never become evidence for the next draft.

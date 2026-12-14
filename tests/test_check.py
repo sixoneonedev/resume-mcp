@@ -15,7 +15,7 @@ GOOD = """<!-- Generated: 2026-11-02 | Tailored for: EM at Acme -->
 
 **Engineering Leader | Platform**
 
-Somewhere, NC | pat@example.com
+Somewhere, OR | pat@example.com
 
 **SUMMARY**
 
@@ -36,7 +36,7 @@ RULES = {
         {
             "id": "contact",
             "message": "contact line",
-            "require": r"^Somewhere, NC \| pat@example\.com$",
+            "require": r"^Somewhere, OR \| pat@example\.com$",
         },
         {"id": "bullets", "message": "use * bullets", "forbid": r"^- "},
         {
@@ -89,7 +89,7 @@ def test_forbid_reports_each_match_on_its_own_line():
 
 def test_require_fails_when_the_pattern_is_missing():
     bad = GOOD.replace(
-        "Somewhere, NC | pat@example.com", "Somewhere | pat@example.com | x.com"
+        "Somewhere, OR | pat@example.com", "Somewhere | pat@example.com | x.com"
     )
     assert problems(bad) == [(0, "[contact] contact line")]
 

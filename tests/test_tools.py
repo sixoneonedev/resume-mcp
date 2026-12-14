@@ -10,14 +10,14 @@ from resume_mcp import server as s
 
 PLATFORM = """**Pat Example**
 
-* Built a CI/CD platform serving 5,000+ engineers.
+* Built a CI/CD platform serving 2,500+ engineers.
 * Led hybrid RAG retrieval work in C++ and Python.
 * Moved storage workloads to the cloud.
 """
 
 MANAGER = """**Pat Example**
 
-* Managed a team of 4 across 4 countries.
+* Managed a team of 6 across 3 countries.
 """
 
 
@@ -135,7 +135,7 @@ def test_find_resume_matches_whole_words_with_excerpts(corpus):
     assert "Pat_Manager" not in text
 
 
-@pytest.mark.parametrize("term", ["C++", "CI/CD", "5,000+"])
+@pytest.mark.parametrize("term", ["C++", "CI/CD", "2,500+"])
 def test_find_resume_handles_punctuated_terms(corpus, term):
     assert " - Pat_Platform" in call("find_resume", query_string=term)
 
@@ -162,8 +162,8 @@ def test_get_facts_over_the_protocol(corpus):
     (data / "curator.json").write_text(
         json.dumps({"output_dir": str(output), "facts_file": "facts.md"})
     )
-    (data / "facts.md").write_text("- **Team:** 4 across 4 countries.\n")
-    assert call("get_facts") == "- **Team:** 4 across 4 countries.\n"
+    (data / "facts.md").write_text("- **Team:** 6 across 3 countries.\n")
+    assert call("get_facts") == "- **Team:** 6 across 3 countries.\n"
 
 
 # --------DRAFTING-------------
