@@ -1,6 +1,6 @@
 # 0004. Retention compresses old jobs and keeps only what can't be rebuilt
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -127,3 +127,4 @@ it) at a time.
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved with changes | msmekka | Archiving now depends on status: rejected and withdrawn jobs are archived at the next run, keep every draft and drop all PDFs. The tracker records which PDF was sent, and the index keeps its hash. Recording rejected and withdrawn statuses is new work: #27. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |

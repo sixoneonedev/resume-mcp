@@ -5,13 +5,13 @@ the conversation that produced them. One decision per file, about a page each.
 
 | # | Decision | Status |
 |---|---|---|
-| [0001](0001-local-web-ui-in-the-package.md) | A local web UI ships in the package | Proposed |
-| [0002](0002-promote-stays-human-only.md) | Promote stays human-only; the UI hands off the command | Proposed |
-| [0003](0003-tracker-derives-status-from-files.md) | The job tracker derives status from files and stores only what a person tells it | Proposed |
-| [0004](0004-retention-compresses-and-slims.md) | Retention compresses old jobs and keeps only what can't be rebuilt | Proposed |
-| [0005](0005-ui-edits-facts-and-brag.md) | The UI edits facts and the brag file directly | Proposed |
-| [0006](0006-resume-and-cv-are-separate-document-types.md) | Resume and CV are separate document types, each with its own page limit | Proposed |
-| [0007](0007-cover-letters.md) | Cover letters are a third document type that may read their paired draft | Proposed |
+| [0001](0001-local-web-ui-in-the-package.md) | A local web UI ships in the package | Accepted |
+| [0002](0002-promote-stays-human-only.md) | Promote stays human-only; the UI hands off the command | Accepted |
+| [0003](0003-tracker-derives-status-from-files.md) | The job tracker derives status from files and stores only what a person tells it | Accepted |
+| [0004](0004-retention-compresses-and-slims.md) | Retention compresses old jobs and keeps only what can't be rebuilt | Accepted |
+| [0005](0005-ui-edits-facts-and-brag.md) | The UI edits facts and the brag file directly | Accepted |
+| [0006](0006-resume-and-cv-are-separate-document-types.md) | Resume and CV are separate document types, each with its own page limit | Accepted |
+| [0007](0007-cover-letters.md) | Cover letters are a third document type that may read their paired draft | Accepted |
 
 ## Format
 

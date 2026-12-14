@@ -1,6 +1,6 @@
 # 0006. Resume and CV are separate document types, each with its own page limit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -142,3 +142,4 @@ the person picks **resume**, **CV** or **both**:
 | 2026-12-14 | Approved with changes | msmekka | CV gets a 35-page safety cap instead of no limit; going over needs a person's acknowledgment, recorded in the draft, and agents never trim a CV to fit or acknowledge it themselves. Added a near-duplicate-bullet check for both types. A person can promote both documents if both were sent. Retention follows 0004's per-status rules for each type. |
 | 2026-12-14 | Approved with changes | msmekka | `--allow-long` is a hidden option: left out of `--help` and usage errors, documented only in the README's CV-cap section. The over-cap failure message points to the UI confirmation. |
 | 2026-12-14 | Approved with changes | msmekka | Corrected the `--allow-long` bullet: the ADR and README are public, so hiding the flag doesn't keep it from agents, and an agent could write the acknowledgment line directly. The guard is human-in-the-loop: the flag stays hidden for tidiness, requires an interactive terminal, and `promote` shows any length acknowledgment before the person confirms. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |

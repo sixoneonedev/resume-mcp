@@ -1,6 +1,6 @@
 # 0002. Promote stays human-only; the UI hands off the command
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -66,3 +66,4 @@ release. It needs its own record when it's designed.
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved with changes | msmekka | Added a Consequences bullet: if #26 lands, promote keeps an existing PDF by default and the handed-off command may drop `--no-pdf`. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |

@@ -1,6 +1,6 @@
 # 0005. The UI edits facts and the brag file directly
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -80,3 +80,4 @@ adds no new way in. The corpus is different: it is guarded by
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved with changes | msmekka | Added: the UI refuses to save over a file that changed on disk after the form loaded it; changing a fact also lists corpus files that contradict it, as a report only. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |

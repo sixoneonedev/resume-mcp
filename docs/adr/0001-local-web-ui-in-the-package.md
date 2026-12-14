@@ -1,6 +1,6 @@
 # 0001. A local web UI ships in the package
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 
 ## Context
@@ -95,3 +95,4 @@ Ship a local web UI in the same Python package, started with `resume-mcp ui`.
 |---|---|---|---|
 | 2026-12-09 | Proposed | msmekka | First draft. |
 | 2026-12-14 | Approved | msmekka | No changes. |
+| 2026-12-14 | Accepted | msmekka | Merged in #28. |
