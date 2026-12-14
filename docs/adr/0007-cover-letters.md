@@ -62,8 +62,15 @@ types.
   greeting that `check` flags, so the person fills it in or chooses a generic
   greeting before sending.
 - A letter that was sent can be promoted like a resume, so it becomes
-  evidence and a voice example for later letters. It is recorded as a cover
-  letter in its provenance comment.
+  evidence and a voice example for later letters.
+- **The document type is stored in the corpus index** (`config.json`), not in
+  the provenance comment. `promote` records it for new entries. Cover letters
+  already in a corpus were usually converted from original files in
+  `source-resumes/`. They have no provenance comment, and `redo` refuses
+  converted files, so a type kept in provenance could never reach them. For
+  existing entries, the corpus health check guesses the type once from the
+  name (for example `Cover` or `CoverLetter`), and a person confirms each
+  guess.
 
 ## Alternatives considered
 
@@ -84,11 +91,18 @@ types.
   one story the posting cares about, no repeating the resume line by line).
 - Tests cover the exception: a letter must fail review if a claim appears
   only in the paired draft.
-- The tracker shows the letter on the posting's row, and retention keeps the
-  newest letter in the job's bundle, and its PDF only if it was sent (see
-  [0004](0004-retention-compresses-and-slims.md)).
+- The tracker shows the letter on the posting's row. Retention (see
+  [0004](0004-retention-compresses-and-slims.md)) applies its per-status rules
+  to the letter like any other document type.
 - Promoted letters make the corpus mixed. `list_available_resumes` and the
   agents need to tell letters from resumes so a letter's prose isn't mistaken
-  for resume bullets. The provenance comment carries the type, and files that
-  are already in the corpus get it at the next `redo`, or the corpus health
-  check flags them.
+  for resume bullets. They read the type from the corpus index. Until a
+  person confirms the guessed type of an existing entry, the health check
+  lists it as unconfirmed.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved with changes | msmekka | Retention follows 0004's per-status rules for letters. The document type is stored in the corpus index, not the provenance comment, because converted cover letters have no provenance and `redo` refuses them; existing entries get a one-time guess from the name that a person confirms. |

@@ -56,3 +56,13 @@ release. It needs its own record when it's designed.
 - The UI has to show clearly that a draft is *ready* to promote but not yet
   promoted, so the step isn't forgotten.
 - When #21 is picked up, its record will supersede this one.
+- If [#26](https://github.com/sixoneonedev/resume-mcp/issues/26) lands,
+  promote keeps an existing PDF by default, and the handed-off command may
+  drop `--no-pdf`.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved with changes | msmekka | Added a Consequences bullet: if #26 lands, promote keeps an existing PDF by default and the handed-off command may drop `--no-pdf`. |

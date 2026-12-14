@@ -28,21 +28,40 @@ it lean as the number of jobs grows.
 `resume-mcp archive` archives one **job** (a posting and everything made from
 it) at a time.
 
-- **When:** 90 days after the job's last activity: the later of its newest
-  draft and its last status change in the tracker (see
-  [0003](0003-tracker-derives-status-from-files.md)). Hiring is slow, so any
-  status update restarts the clock. Jobs whose status is interviewing or offer
-  are never archived, however old they are.
-- **What's kept**, packed into one `<output_dir>/archive/jobs/<job>.tar.xz`:
-  - the posting and the report;
-  - the **newest draft only**; older drafts of the same posting are dropped;
-  - the **PDF only if the person applied with it**, because it records what the
-    employer saw, and re-rendering after a style change wouldn't match it. A
-    PDF that was never sent is dropped, because `render` can rebuild it from
-    the draft.
+- **When and what's kept** depend on the job's status in the tracker (see
+  [0003](0003-tracker-derives-status-from-files.md)). Everything kept is packed
+  into one `<output_dir>/archive/jobs/<job>.tar.xz`, always with the posting
+  and the report:
+
+  | Status | Archived | Drafts kept | PDFs kept |
+  |---|---|---|---|
+  | Interviewing, offer | never | — | — |
+  | Rejected, withdrawn | at the next archive run | every draft | none |
+  | Applied, no reply yet | 90 days after last activity | newest only | the sent PDF |
+  | Never applied | 90 days after last activity | newest only | none |
+
+  - **Last activity** is the later of the job's newest draft and its last
+    status change. Hiring is slow, so any status update restarts the clock.
+  - **Rejected and withdrawn jobs** don't wait 90 days: rejections almost never
+    reverse, and `restore` covers the rare case. They keep every draft, because
+    the job is now text only, which compresses well, and earlier drafts can hold
+    cut bullets worth reusing. Their PDFs record nothing the Markdown doesn't,
+    so all of them are dropped.
+  - **The sent PDF** is kept while a reply is still possible, because it
+    records what the employer saw, and re-rendering after a style change
+    wouldn't match it. Any PDF that wasn't sent is dropped, because `render` can
+    rebuild it from the draft.
+- **Which PDF was sent:** PDF names come from `render --as` and don't name the
+  draft, and a job can have several (a preview, the sent copy, a re-render).
+  So when the person marks a job applied, the tracker records which PDF was
+  sent, and the UI offers that job's PDFs to pick from. The sent PDF's hash goes
+  in the index line even when the PDF itself is dropped. If a job has no sent
+  PDF recorded, retention keeps every PDF whose name matches its draft or corpus
+  name, and `--dry-run` flags the job.
 - **Index:** each archived job gets one line in
   `<output_dir>/archive/jobs/index.jsonl`: URL, company, role, dates, final
-  status, check result, bundle name, and a SHA-256 hash of the bundle. The
+  status, check result, bundle name, a SHA-256 hash of the bundle, and the
+  sent PDF's hash if one was recorded. The
   tracker reads the index and never opens bundles.
 - **Final deletion (optional, off by default):** if `delete_after_days` is set,
   a bundle older than that is deleted and only its index line remains. The
@@ -88,8 +107,23 @@ it) at a time.
   be mistaken for evidence.
 - `<output_dir>/archive/` already holds the curator's previous base resumes,
   so job bundles go in their own `archive/jobs/` subfolder.
-- Retention depends on the tracker for the date of the last status change. It
-  ships after the tracker.
-- Dropping older drafts loses the history of edits within a job. The newest
+- Retention depends on the tracker for the date of the last status change,
+  the final status, and the sent PDF. It ships after the tracker.
+- Archiving rejected and withdrawn jobs on the next run works only if those
+  statuses are recorded. How the person records them (UI, CLI, or an agent
+  reading rejection emails) is not yet defined; see
+  [#27](https://github.com/sixoneonedev/resume-mcp/issues/27).
+- Retention never touches the corpus. A promoted job's corpus copy stays
+  searchable after its bundle is made. An unpromoted draft in a bundle is not
+  corpus evidence until a person restores and promotes it.
+- For jobs that aren't rejected or withdrawn, dropping older drafts loses the
+  history of edits within a job. The newest
   draft and the sent PDF are what matter later. If that turns out to be wrong,
   the old drafts could be stored as diffs against the newest instead.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved with changes | msmekka | Archiving now depends on status: rejected and withdrawn jobs are archived at the next run, keep every draft and drop all PDFs. The tracker records which PDF was sent, and the index keeps its hash. Recording rejected and withdrawn statuses is new work: #27. |

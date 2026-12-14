@@ -63,7 +63,19 @@ The tracker uses both:
 - Derived status depends on files staying where the tracker expects them.
   Retention therefore leaves an index line for every archived job instead of
   removing the job without a trace.
+- Provenance stores the draft's absolute path, so moving `output_dir` breaks
+  the Promoted link without any warning. The tracker matches on resolved paths
+  and falls back to the draft's file name inside `output_dir`, and `review`
+  reports provenance that points to a missing file instead of showing "not in
+  corpus".
 - A posting with no URL can't be joined. `queue_posting` takes `job_url` as
   optional, so the UI's posting form requires it, and a posting queued without
   one falls back to its file name as the key and shows as unlinked until a URL
   is added.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved with changes | msmekka | Added a Consequences bullet: provenance stores absolute paths, so moving `output_dir` breaks the Promoted link; match on resolved paths, fall back to the file name, and have `review` report provenance that points to a missing file. |

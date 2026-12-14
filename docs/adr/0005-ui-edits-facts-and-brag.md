@@ -31,6 +31,9 @@ formats:
 - **Facts:** a list of facts, each with its text and, optionally, its check
   rule. Adding or changing a fact offers to add or update the matching rule in
   `check_file`, and shows which existing drafts the change would make fail.
+  It also lists corpus files that contradict the changed fact. That list is a
+  report only: the corpus isn't edited from this form, and the person decides
+  how to correct each file.
 - **Brag:** a form with month, text and tag (`[led]`, `[built]`, `[advised]`
   and so on). It writes under the right `## YYYY-MM` heading in date order and
   refuses entries that break the file's format.
@@ -40,6 +43,9 @@ formats:
 - **Plain text stays the format.** The forms read and write the same Markdown
   and JSON files, so hand edits and UI edits mix freely. Before each write the
   UI keeps the previous version as a backup in the data dir.
+- **No lost hand edits.** The UI refuses to save if the file changed on disk
+  after the form loaded it, and asks the person to reload. A backup only
+  helps if someone notices the loss.
 
 This is different from promote. Facts and the brag file are ordinary files
 that any local process, an agent included, can already edit. A UI endpoint
@@ -59,8 +65,18 @@ adds no new way in. The corpus is different: it is guarded by
 ## Consequences
 
 - Facts and their check rules stay in step, because they're edited together.
+- A changed fact shows its full reach at once: drafts that would fail check,
+  and corpus files that contradict it. Corpus corrections are still made by a
+  person, file by file.
 - The forms must parse and rewrite the files without losing the person's own
   formatting. Tests cover reading and writing a file the person edited by hand.
 - If facts or brag are ever guarded (for example, agents may only *propose*
   facts), that's a new record superseding this one, and the UI changes to
   match.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved with changes | msmekka | Added: the UI refuses to save over a file that changed on disk after the form loaded it; changing a fact also lists corpus files that contradict it, as a report only. |

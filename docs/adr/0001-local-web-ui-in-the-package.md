@@ -88,3 +88,10 @@ Ship a local web UI in the same Python package, started with `resume-mcp ui`.
   an agent with a shell. Anything the UI can do, an agent could ask it to do.
   [0002](0002-promote-stays-human-only.md) keeps promotion out of the UI for
   that reason.
+
+## History
+
+| Date | Event | By | Notes |
+|---|---|---|---|
+| 2026-12-09 | Proposed | msmekka | First draft. |
+| 2026-12-14 | Approved | msmekka | No changes. |
