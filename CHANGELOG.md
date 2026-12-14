@@ -6,6 +6,13 @@ bump (0.2 → 0.3) can change behavior, and a patch bump only fixes bugs.
 
 ## Unreleased
 
+### Fixed
+- **Scheduled drafter** no longer files a posting as done when no draft was
+  written. A headless session could read its own log line and in-progress
+  report as another drafter, stop to ask, and still exit cleanly. The runner
+  now tells the session it is the scheduled run, keeps the in-progress report
+  in `logs/`, and requires a `DRAFT:` line naming the saved draft.
+
 ### Changed
 - **Brag file dates** are when the work happened, not when you added it. A
   backfilled accomplishment from a past job goes under its own month, and the

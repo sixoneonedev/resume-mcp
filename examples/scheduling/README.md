@@ -109,7 +109,12 @@ calls `queue_posting` with the posting's full text, which writes one file to
 `postings_dir` (default `<corpus>/postings`). `draft-queued-postings.sh` runs
 the [`resume-drafter`](../../.claude/agents/resume-drafter.md) agent on each
 queued file, then moves the posting and the agent's report to
-`postings/done/`. A failed run leaves the posting queued for the next try.
+`postings/done/`. A run counts as done only when the agent's reply ends with
+`DRAFT: <absolute path>` under `output_dir`; anything else, including a
+session that stops to ask a question, is a failure and leaves the posting
+queued for the next try. The runner trusts that line instead of looking in
+`output_dir`, because macOS privacy controls often stop a launchd shell from
+reading `~/Documents`.
 
 The launchd job watches the postings folder, so a draft starts as soon as a
 posting arrives, and also runs daily at 18:00 to retry failures.
