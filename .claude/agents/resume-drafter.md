@@ -55,6 +55,13 @@ Say in the report that no PDF was made.
    range:** keep the person's other dimensions (platform, governance,
    partnerships, community) in, compressed if needed. A resume that drops whole
    dimensions to fit one posting reads as one-dimensional.
+   **Read the posting's title as a topic, not a filter.** A title naming one
+   technology (AI, data, security) sets the emphasis, but the person's
+   ownership, scale and leadership evidence from every era is what makes them
+   credible in it.
+   **Balance the roles.** No single role should carry most of the bullets.
+   If the most recent role has many more bullets than its share of the
+   career, merge its overlapping bullets before adding more.
    One achievement per bullet: never join two with a semicolon to save
    space. Cut the weaker one instead.
 6. **Call `check_draft`** on the Markdown. Fix every problem and check again
@@ -63,9 +70,18 @@ Say in the report that no PDF was made.
    Markdown. It saves the draft, runs the check again, and returns the path.
 8. **Check the saved file and its length:**
    `resume-mcp check <path> --data-dir <corpus>`. If it fails, `Edit` the saved
-   draft and run the check again. For length, cut the least relevant material
-   for this posting first: older roles, customer-facing detail the role does
-   not need, and lines that repeat the summary. Compress before you drop.
+   draft and run the check again. For length, cut in this order:
+   1. lines that repeat the summary or another bullet;
+   2. overlapping bullets in whichever role has the most;
+   3. detail the posting gives no reason to include.
+
+   Compress before you drop. Don't cut a bullet only because its role is
+   older: a bullet showing ownership, scale, cost or leadership usually
+   outweighs a newer one that repeats a point already made. If you cut
+   strong material, list it in the report so the person can trade it back in.
+   If you can't edit the saved draft (a permissions error, say), stop and put
+   that at the top of the report: the draft is a first pass that hasn't been
+   trimmed or rebalanced.
 9. **Render it under the draft's own name:**
    `resume-mcp render <path> --as <draft filename stem> --data-dir <corpus>`.
    Without `--as`, the PDF takes the default name for the company, and that
