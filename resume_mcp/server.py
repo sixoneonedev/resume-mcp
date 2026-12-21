@@ -856,8 +856,12 @@ def render_pdf(markdown_path: Path, pdf_name: str, out_dir: Path | None = None) 
     lua, css = style_dir / "resume.lua", style_dir / "resume.css"
     if not css.is_file():
         raise RenderError(
-            f"resume.css not found in {style_dir}. Set style_dir in "
-            f"{CURATOR_FILE_NAME}; see 'Styling PDFs' in the README."
+            f"resume.css not found in {style_dir}. "
+            + (
+                f"Set style_dir in {CURATOR_FILE_NAME}; see 'Styling PDFs' in the README."
+                if (DATA_DIR / CURATOR_FILE_NAME).exists()
+                else _no_config_hint()
+            )
         )
 
     pdf_dir = out_dir or resolve_pdf_dir()
@@ -1007,17 +1011,35 @@ def count_pages(markdown_path: Path) -> int:
     return pages
 
 
+def _no_config_hint() -> str:
+    """Why defaults were used when the data folder has no curator.json."""
+    return (
+        f"There is no {CURATOR_FILE_NAME} in {DATA_DIR}, so defaults were used. "
+        "If that isn't your data folder, pass --data-dir or set RESUME_MCP_DATA_DIR."
+    )
+
+
+# notes that start with these mean a check the rules asked for did not run, so
+# the result is not a pass
+RULES_NOT_CHECKED = "rules not checked"
+PAGES_NOT_CHECKED = "page length not checked"
+
+
+def check_incomplete(notes: list[str]) -> bool:
+    return any(n.startswith((RULES_NOT_CHECKED, PAGES_NOT_CHECKED)) for n in notes)
+
+
 def check_resume(markdown_path: Path) -> tuple[list[str], list[str]]:
     """(problems, notes): problems break a rule; notes say what could not be checked."""
     notes = []
     try:
         rules = load_check_rules()
     except CheckConfigError as e:
-        rules, notes = {}, [f"rules not checked: {e}"]
-    if not rules and not notes:
-        notes.append(
-            f"no check_file in {CURATOR_FILE_NAME}; only page length was checked"
-        )
+        rules, notes = {}, [f"{RULES_NOT_CHECKED}: {e}"]
+    if not (DATA_DIR / CURATOR_FILE_NAME).exists():
+        notes.append(_no_config_hint())
+    elif not rules and not notes:
+        notes.append(f"no check_file in {CURATOR_FILE_NAME}, so no rules were checked")
     problems = [
         f"line {n}: {msg}" if n else msg
         for n, msg in check_text(markdown_path.read_text(encoding="utf-8"), rules)
@@ -1027,21 +1049,29 @@ def check_resume(markdown_path: Path) -> tuple[list[str], list[str]]:
         try:
             pages = count_pages(markdown_path)
         except RenderError as e:
-            notes.append(f"page length not checked: {e}")
+            notes.append(f"{PAGES_NOT_CHECKED}: {e}")
         else:
             if pages > max_pages:
                 problems.append(
                     f"[pages] renders to {pages} pages; at most {max_pages}"
                 )
+    # the render error already explains a missing curator.json; say it once
+    hint = _no_config_hint()
+    if hint in notes and any(hint in n and n != hint for n in notes):
+        notes.remove(hint)
     return problems, notes
 
 
 def format_check(problems: list[str], notes: list[str]) -> str:
-    head = (
-        f"Check: {len(problems)} problem(s). Fix every one before using this draft."
-        if problems
-        else "Check: no problems found."
-    )
+    if problems:
+        head = (
+            f"Check: {len(problems)} problem(s). Fix every one before using this draft."
+        )
+    elif check_incomplete(notes):
+        # a skipped check is not a pass: the draft may still break the rules
+        head = "Check: incomplete. Some checks could not run; see the notes."
+    else:
+        head = "Check: no problems found."
     return "\n".join(
         [head] + [f"  - {p}" for p in problems] + [f"  (note: {n})" for n in notes]
     )
@@ -1394,7 +1424,7 @@ def cmd_check(args) -> int:
     print(f"Checking {path}")
     problems, notes = check_resume(path)
     print(format_check(problems, notes))
-    return 1 if problems else 0
+    return 1 if problems or check_incomplete(notes) else 0
 
 
 def cmd_normalize(args) -> int:

@@ -462,13 +462,16 @@ point is [`examples/sample-data/checks.json`](examples/sample-data/checks.json).
 | `max_pages` | Render and fail above this many pages. Default `2`; `0` turns it off. |
 
 HTML comments (provenance and notes) are ignored. The page check renders to a
-scratch directory, so it never touches `pdf_dir`; without pandoc or a
-stylesheet it is skipped with a note rather than failing.
+scratch directory, so it never touches `pdf_dir`. Without pandoc or a
+stylesheet it can't run: the result says "Check: incomplete" with a note on
+what was skipped, rather than reporting a pass. Run from a folder with no
+`curator.json`, the note names that folder, since the usual cause is checking
+from outside your data folder; pass `--data-dir` or set `RESUME_MCP_DATA_DIR`.
 
 Three ways in:
 
 - `resume-mcp check <draft words or path>` prints the problems and exits 1 if
-  there are any, for you or an agent with a shell.
+  there are any, or if a check couldn't run, for you or an agent with a shell.
 - The `check_draft(markdown)` tool checks text an agent has not saved. This is
   how an agent without file access, such as a Cowork task, checks its own work.
 - `draft_resume` runs the check on every draft it saves and returns the result
@@ -536,7 +539,7 @@ What you run in a terminal. All accept `--data-dir`.
 | `resume-mcp review` | Lists generated drafts, whether each is in the corpus, and which changed since promotion. Read-only. |
 | `resume-mcp promote <draft> [--as NAME]` | Shows a draft and, on your confirmation, adds it to the corpus and renders its PDF. Interactive only. |
 | `resume-mcp redo <name> [--with <draft>]` | Shows a diff and, on your confirmation, replaces a promoted resume with a revised draft, keeping the old one in `corpus-history/`. Interactive only. |
-| `resume-mcp check <name>` | Checks a draft against `check_file` and the page limit. Exits 1 on any problem. |
+| `resume-mcp check <name>` | Checks a draft against `check_file` and the page limit. Exits 1 on any problem, or when a check couldn't run. |
 | `resume-mcp render <name> [--as <pdf name>]` | Renders a promoted resume or a draft to a styled PDF in `pdf_dir`, named as it would be in the corpus. Changes nothing in the corpus. |
 | `resume-mcp normalize [--apply]` | Reports, or repairs, PDF-extraction damage in the corpus. |
 

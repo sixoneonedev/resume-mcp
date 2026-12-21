@@ -7,6 +7,12 @@ bump (0.2 → 0.3) can change behavior, and a patch bump only fixes bugs.
 ## Unreleased
 
 ### Fixed
+- **`check` no longer reports a pass when it checked nothing** (#30). When the
+  rules or the page length couldn't be checked, it says "Check: incomplete" and
+  `resume-mcp check` exits 1. When the data folder has no `curator.json`, the
+  message names the folder and says to pass `--data-dir` or set
+  `RESUME_MCP_DATA_DIR`, instead of saying to set `style_dir` in a file that
+  wasn't read.
 - **Scheduled drafter** no longer files a posting as done when no draft was
   written. A headless session could read its own log line and in-progress
   report as another drafter, stop to ask, and still exit cleanly. The runner
