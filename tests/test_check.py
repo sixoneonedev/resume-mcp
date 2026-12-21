@@ -178,6 +178,39 @@ def test_cmd_check_finds_a_draft_by_words_and_sets_the_exit_code(corpus, capsys)
     assert "no problems found" in capsys.readouterr().out
 
 
+def test_a_check_that_could_not_measure_pages_is_not_a_pass(
+    corpus, capsys, monkeypatch
+):
+    data, jobs = corpus
+    (jobs / "2026-11-02-acme-em.md").write_text(GOOD)
+    (data / "checks.json").write_text(json.dumps(dict(RULES, max_pages=2)))
+
+    def broken(path):
+        raise s.RenderError("pandoc is not installed")
+
+    monkeypatch.setattr(s, "count_pages", broken)
+    run = s.cmd_check(argparse.Namespace(data_dir=str(data), name="acme em"))
+    out = capsys.readouterr().out
+    assert run == 1
+    assert "Check: incomplete" in out and "no problems found" not in out
+
+
+def test_check_names_the_folder_when_it_has_no_curator_json(tmp_path, monkeypatch):
+    data = tmp_path / "not-the-data-folder"
+    s.configure(data)
+    draft = tmp_path / "d.md"
+    draft.write_text(GOOD)
+    monkeypatch.setattr(s.shutil, "which", lambda name: f"/usr/bin/{name}")
+    found, notes = s.check_resume(draft)
+    # one note: the render error says no curator.json was read and how to point
+    # at the right folder, not to set style_dir in a file that isn't there
+    assert found == [] and len(notes) == 1
+    assert notes[0].startswith("page length not checked: resume.css not found")
+    assert f"no curator.json in {data}" in notes[0] and "--data-dir" in notes[0]
+    assert "Set style_dir" not in notes[0]
+    assert s.format_check(found, notes).startswith("Check: incomplete")
+
+
 def call(tool: str, **arguments) -> str:
     async def go():
         async with Client(s.mcp) as client:
