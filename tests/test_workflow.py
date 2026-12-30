@@ -123,6 +123,38 @@ def test_promote_records_provenance_and_indexes(corpus):
     assert s.load_index()["Pat_GRC"] == "Pat_GRC.md"
 
 
+DERIVED_LINES = [
+    "<!-- Derived output. Not corpus evidence. Never use as input to another draft. -->\n",
+    "<!-- Derived output. Not corpus evidence. Do not use as input to a future build. -->\n",
+]
+
+
+def with_derived_line(line: str) -> str:
+    first, rest = DRAFT.split("\n", 1)
+    return f"{first}\n{line}{rest}"
+
+
+@pytest.mark.parametrize("line", DERIVED_LINES)
+def test_promote_drops_the_not_evidence_warning(corpus, line):
+    _, jobs = corpus
+    draft = write_draft(jobs, "d1", with_derived_line(line))
+    s.promote_generated(draft, "Pat")
+    _, body = s.split_provenance((s.CORPUS_DIR / "Pat.md").read_text())
+    assert body == DRAFT
+    assert line in draft.read_text()  # the draft is still a draft
+
+
+def test_promote_drops_the_warning_draft_resume_writes(corpus):
+    _, jobs = corpus
+    s.draft_resume("Acme", "EM", "**Pat Example**", "https://example.com/job")
+    draft = next(jobs.glob("*.md"))
+    assert "Derived output" in draft.read_text()
+    s.promote_generated(draft, "Pat")
+    text = (s.CORPUS_DIR / "Pat.md").read_text()
+    assert "Derived output" not in text
+    assert "Tailored for: EM at Acme" in text and "Posting: https://" in text
+
+
 def test_promote_refuses_existing_and_source_backed_names(corpus):
     _, jobs = corpus
     draft = write_draft(jobs, "d1")
@@ -225,6 +257,26 @@ def test_redo_declined_changes_nothing(corpus, monkeypatch):
     assert (s.CORPUS_DIR / "Pat.md").read_text() == before
 
 
+def test_redo_ignores_the_warning_in_an_unchanged_draft(corpus, capsys):
+    data, jobs = corpus
+    draft = write_draft(jobs, "d1", with_derived_line(DERIVED_LINES[0]))
+    s.promote_generated(draft, "Pat")
+    assert run(s.cmd_redo, data, name="Pat", draft=None) == 0
+    assert "already matches" in capsys.readouterr().out
+
+
+def test_redo_removes_the_warning_from_an_older_copy(corpus, monkeypatch):
+    data, jobs = corpus
+    draft = write_draft(jobs, "d1", with_derived_line(DERIVED_LINES[0]))
+    s.promote_generated(draft, "Pat")
+    copy = s.CORPUS_DIR / "Pat.md"
+    provenance = copy.read_text().split("\n", 1)[0]
+    copy.write_text(f"{provenance}\n{draft.read_text()}")
+    answers(monkeypatch, "y")
+    assert run(s.cmd_redo, data, name="Pat", draft=None) == 0
+    assert "Derived output" not in copy.read_text()
+
+
 def test_redo_refuses_resumes_converted_from_source(corpus):
     _, jobs = corpus
     (s.SOURCE_DIR / "Orig.pdf").write_bytes(b"%PDF")
@@ -242,6 +294,19 @@ def test_review_flags_drafts_edited_since_promotion(corpus, capsys):
     draft.write_text(DRAFT + "\n* New bullet.\n")
     run(s.cmd_review, data)
     assert "resume-mcp redo Pat" in capsys.readouterr().out
+
+
+def test_review_ignores_the_warning_on_either_side(corpus, capsys):
+    data, jobs = corpus
+    draft = write_draft(jobs, "d1", with_derived_line(DERIVED_LINES[0]))
+    s.promote_generated(draft, "Pat")
+    run(s.cmd_review, data)
+    assert "changed since" not in capsys.readouterr().out
+    copy = s.CORPUS_DIR / "Pat.md"
+    provenance = copy.read_text().split("\n", 1)[0]
+    copy.write_text(f"{provenance}\n{draft.read_text()}")
+    run(s.cmd_review, data)
+    assert "changed since" not in capsys.readouterr().out
 
 
 # --------RENDER-------------

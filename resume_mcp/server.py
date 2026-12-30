@@ -752,6 +752,12 @@ def resolve_style_dir(config: dict | None = None) -> Path:
 # since. Pandoc drops HTML comments, so it never shows up in a PDF.
 PROVENANCE_RE = re.compile(r"\A<!-- Promoted: (\S+) \| From: (.+?) -->\n")
 
+# drafts carry this warning (draft_resume and the curator word it differently).
+# it stops being true once a person promotes one
+DERIVED_RE = re.compile(
+    r"^<!-- Derived output\. Not corpus evidence\..*?-->\n", re.MULTILINE
+)
+
 
 def split_provenance(text: str) -> tuple[dict | None, str]:
     """Separates a corpus copy's provenance line from the resume itself."""
@@ -761,8 +767,14 @@ def split_provenance(text: str) -> tuple[dict | None, str]:
     return {"date": m.group(1), "source": Path(m.group(2))}, text[m.end() :]
 
 
+def approved_body(text: str) -> str:
+    """A draft as it reads in the corpus: without its "not evidence" warning."""
+    return DERIVED_RE.sub("", text)
+
+
 def with_provenance(text: str, source: Path) -> str:
     _, body = split_provenance(text)  # never stack two provenance lines
+    body = approved_body(body)
     return f"<!-- Promoted: {date.today().isoformat()} | From: {source.resolve()} -->\n{body}"
 
 
@@ -1230,7 +1242,8 @@ def cmd_review(args) -> int:
             _, body = split_provenance(
                 (CORPUS_DIR / index[corpus_name]).read_text(encoding="utf-8")
             )
-            if body == f.read_text(encoding="utf-8"):
+            # copies promoted before the warning was dropped may still carry it
+            if approved_body(body) == approved_body(f.read_text(encoding="utf-8")):
                 state = f"in corpus as {corpus_name}"
             else:
                 state = (
@@ -1335,7 +1348,9 @@ def cmd_redo(args) -> int:
         print(f"  resume-mcp redo {corpus_name} --with <draft>", file=sys.stderr)
         return 1
 
-    new_text = draft.read_text(encoding="utf-8")
+    # an older corpus copy that still has the warning differs here, so redo
+    # offers to remove it
+    new_text = approved_body(draft.read_text(encoding="utf-8"))
     if new_text == current_body:
         print(f"'{corpus_name}' already matches {draft.name}; the corpus is unchanged.")
         if not args.no_pdf:
