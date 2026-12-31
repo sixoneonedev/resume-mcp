@@ -7,6 +7,10 @@ bump (0.2 → 0.3) can change behavior, and a patch bump only fixes bugs.
 ## Unreleased
 
 ### Fixed
+- **Promoted resumes no longer say they aren't evidence** (#32). `promote` and
+  `redo` drop the draft's "Derived output. Not corpus evidence." comment from
+  the corpus copy, so agents don't skip a resume you approved. For one promoted
+  earlier, `resume-mcp redo <name>` offers to remove the line.
 - **`check` no longer reports a pass when it checked nothing** (#30). When the
   rules or the page length couldn't be checked, it says "Check: incomplete" and
   `resume-mcp check` exits 1. When the data folder has no `curator.json`, the
